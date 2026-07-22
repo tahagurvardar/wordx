@@ -4,9 +4,9 @@
 
 WordX is an original Turkish and English word puzzle built around concise clues, deterministic help, and bounded scoring. It does not copy the name, branding, presentation, sounds, scoring rules, question sequence, or complete flow of any television programme or commercial word game.
 
-## Phase 0 status
+## Phase 1 status
 
-The product foundation is complete: localized routes, a responsive accessible interface shell, original rules, pure domain logic, validated development words, a PostgreSQL-ready Prisma schema, tests, and CI. Gameplay is intentionally not active until Phase 1.
+Classic is playable in Turkish and English as a deterministic ten-round guest session. It includes localized clues, a deadline-based timer, masked answers, normal guesses, Reveal, one-use Freeze, confirmed Risk Answers, bounded scoring and combos, per-round breakdowns, a final summary, same-seed replay, new seeds, and validated same-tab recovery. Quick Rush remains clearly unavailable.
 
 ## Screenshots
 
@@ -16,7 +16,7 @@ Screenshots will be added after the playable Classic loop is implemented.
 
 - Next.js 16 App Router, React, strict TypeScript
 - Tailwind CSS and custom design tokens/components
-- Vitest and Testing Library
+- Vitest, Testing Library, Playwright, and axe-core
 - Prisma with a PostgreSQL-compatible schema
 - Zod fixture validation
 
@@ -39,6 +39,7 @@ npm run dev
 npm run lint
 npm run typecheck
 npm test
+npm run test:browser
 npm run prisma:validate
 npm run build
 ```
@@ -47,12 +48,12 @@ npm run build
 
 - `/` — language selection
 - `/tr` and `/en` — localized landing pages
-- `/tr/play` and `/en/play` — mode preview
+- `/tr/play` and `/en/play` — mode selection and playable Classic
 - `/tr/how-to-play` and `/en/how-to-play` — localized rules
 
 ## Roadmap
 
-Phase 1 adds the playable Classic session loop. Later phases cover Quick Rush, Daily Challenge, accounts and progression, editorial tools, and multiplayer. See [docs/roadmap.md](docs/roadmap.md).
+Phase 2 adds Quick Rush. Database persistence, Daily Challenge, accounts, editorial tools, and multiplayer remain future work. See [docs/roadmap.md](docs/roadmap.md).
 
 ## License
 

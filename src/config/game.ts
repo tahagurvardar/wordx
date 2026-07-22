@@ -23,6 +23,7 @@ export const GAME_CONFIG = {
     timeBonusCap: 300,
     comboStep: 75,
     comboCap: 300,
+    comboStreakCap: 5,
     riskMultiplier: 1.5,
   },
 } as const satisfies GameConfig;

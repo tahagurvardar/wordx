@@ -6,6 +6,8 @@ These are original WordX rules. They are not derived from the question sequence,
 
 Classic contains 10 rounds. Each round presents one clue for one active word, and a word cannot repeat within the session. Word lengths vary, and difficulty increases non-linearly so the experience is not a simple easiest-to-hardest ladder. A configurable timer applies to each round.
 
+The selected language and session seed deterministically choose the round order. The same language and seed reproduce the same game. A completed session can replay its seed or create a new one.
+
 The base score is an integer derived from word length and difficulty. Revealed letters and incorrect guesses reduce the available score. Remaining time adds a bounded bonus, while consecutive correct answers build a bounded combo bonus. A round and session score can never be negative.
 
 ## Quick Rush
@@ -18,6 +20,8 @@ Quick Rush has one 60-second session timer. The player solves as many distinct w
 2. **Freeze:** Pauses the Classic round timer for five seconds. It is available once per Classic game.
 3. **Risk Answer:** Locks the round against further reveals and submits one guess for a score multiplier. A correct answer multiplies the bounded subtotal; a wrong Risk Answer ends the round immediately with zero round points.
 
+Risk Answer requires explicit confirmation. Normal incorrect guesses apply their configured penalty but leave the round active while time remains. A timeout or failed Risk Answer resets the combo; a correct resolved round increases it up to the configured cap.
+
 ## Answer rules
 
 MVP answers are single words. Surrounding whitespace is ignored; internal spaces and punctuation are rejected. Comparison uses NFC Unicode normalization and language-specific case handling. The player sees the authored display form, while comparison uses a separate normalized form.
@@ -29,3 +33,7 @@ MVP answers are single words. Surrounding whitespace is ignored; internal spaces
 - Penalties never take the subtotal below zero.
 - Time, combo, reveal, and incorrect-guess effects are capped.
 - A normal correct answer uses a 1× multiplier; a configured correct Risk Answer uses the risk multiplier; any incorrect answer earns zero for the round.
+
+## Current availability
+
+Classic is playable in Phase 1. Quick Rush, server persistence, accounts, Daily Challenge, and progression are not implemented.

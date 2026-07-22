@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { developmentWords } from "@/content/fixtures";
 import {
   removeDuplicateAnswers,
+  selectClassicWordsFromSeed,
   selectDeterministicReveal,
   selectWordsFromSeed,
 } from "@/domain/selection";
@@ -38,5 +39,21 @@ describe("deterministic selection", () => {
 
   it("returns null when all letters are visible", () => {
     expect(selectDeterministicReveal("word", [0, 1, 2, 3], "seed")).toBeNull();
+  });
+
+  it("builds a stable, varied ten-round Classic curve per locale", () => {
+    const first = selectClassicWordsFromSeed(developmentWords, "tr", "classic-42");
+    const second = selectClassicWordsFromSeed(developmentWords, "tr", "classic-42");
+    const different = selectClassicWordsFromSeed(developmentWords, "tr", "classic-43");
+
+    expect(first).toHaveLength(10);
+    expect(first.map(({ id }) => id)).toEqual(second.map(({ id }) => id));
+    expect(first.map(({ id }) => id)).not.toEqual(different.map(({ id }) => id));
+    expect(new Set(first.map(({ answerNormalized }) => answerNormalized)).size).toBe(10);
+    expect(new Set(first.map(({ answerDisplay }) => Array.from(answerDisplay).length)).size).toBeGreaterThan(2);
+    expect(first.map(({ difficulty }) => difficulty)).toEqual([
+      "easy", "medium", "easy", "medium", "hard",
+      "medium", "easy", "hard", "medium", "hard",
+    ]);
   });
 });

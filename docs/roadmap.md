@@ -6,15 +6,13 @@ Localized product shell, original documented rules, pure deterministic domain fu
 
 ## Phase 1 — Playable Classic
 
-- Guest session state machine and ten-round flow
-- Answer input, validation feedback, timer, and score breakdown
-- Reveal, one-use Freeze, and Risk Answer interactions
-- Deterministic difficulty/length mix and session resume safeguards
-- Keyboard workflow, live announcements, responsive browser tests
+Completed locally: guest session state machine and ten-round flow; localized answer input and feedback; authoritative deadline timer; score breakdowns; Reveal, one-use Freeze, and confirmed Risk Answer; deterministic difficulty/length mix; validated same-tab recovery; keyboard workflow; controlled live announcements; responsive and accessible browser tests.
 
 ## Phase 2 — Quick Rush
 
 Sixty-second session loop, skip and incorrect-answer penalties, rapid focus management, and mode-specific balance testing.
+
+Quick Rush remains unavailable in the Phase 1 interface.
 
 ## Phase 3 — Daily and persistence
 
