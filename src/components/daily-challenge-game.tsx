@@ -8,6 +8,7 @@ import { validateAnswer } from "@/domain/normalization";
 import type { DailyProgressSummary } from "@/domain/repositories";
 import type { SupportedLocale } from "@/domain/types";
 import type { DailyPublicState } from "@/server/daily/daily-service";
+import { getDictionary } from "@/i18n/dictionaries";
 
 const COPY = {
   en: {
@@ -30,6 +31,7 @@ interface DailyMeta { date: string; challengeNumber: number }
 
 export function DailyChallengeGame({ locale, meta }: { locale: SupportedLocale; meta: DailyMeta }) {
   const copy = COPY[locale];
+  const accountCopy = getDictionary(locale).account;
   const progressRepository = useMemo(() => new BrowserDailyProgressRepository(), []);
   const [state, setState] = useState<DailyPublicState | null>(null);
   const [progress, setProgress] = useState<DailyProgressSummary>({ currentStreak: 0, bestStreak: 0, completions: [] });
@@ -37,6 +39,7 @@ export function DailyChallengeGame({ locale, meta }: { locale: SupportedLocale; 
   const [guess, setGuess] = useState("");
   const [feedback, setFeedback] = useState("");
   const [loading, setLoading] = useState(true);
+  const [persistence, setPersistence] = useState<"guest" | "saved" | "failed">("guest");
   const [remaining, setRemaining] = useState<number>(GAME_CONFIG.daily.roundSeconds);
   const savedCompletion = useRef<string | null>(null);
   const expiredDeadline = useRef<number | null>(null);
@@ -49,8 +52,11 @@ export function DailyChallengeGame({ locale, meta }: { locale: SupportedLocale; 
         ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, locale }) }
         : {};
       const response = await fetch(body ? "/api/daily" : `/api/daily?locale=${locale}`, options);
-      const payload = await response.json() as { state?: DailyPublicState | null; error?: string };
+      const payload = await response.json() as { state?: DailyPublicState | null; error?: string; officialComplete?: boolean; persistence?: "guest" | "saved" | "failed"; progress?: DailyProgressSummary | null };
       if (!response.ok) throw new Error(payload.error ?? "DAILY_UNAVAILABLE");
+      if (payload.persistence) setPersistence(payload.persistence);
+      if (payload.officialComplete) setOfficialComplete(true);
+      if (payload.progress) setProgress(payload.progress);
       setState(payload.state ?? null);
       return payload.state ?? null;
     } catch {
@@ -64,27 +70,24 @@ export function DailyChallengeGame({ locale, meta }: { locale: SupportedLocale; 
   useEffect(() => {
     let live = true;
     const timer = window.setTimeout(() => {
-      Promise.all([
-        progressRepository.read(locale),
-        progressRepository.hasOfficialCompletion(locale, meta.date),
-        request(),
-      ]).then(([summary, completed]) => {
+      Promise.all([progressRepository.read(locale), progressRepository.hasOfficialCompletion(locale, meta.date)]).then(async ([summary, completed]) => {
         if (!live) return;
         setProgress(summary);
-        setOfficialComplete(completed);
+        setOfficialComplete((current) => current || completed);
+        await request();
       });
     }, 0);
     return () => { live = false; window.clearTimeout(timer); };
   }, [locale, meta.date, progressRepository, request]);
 
   useEffect(() => {
-    if (!state?.completion || state.mode !== "official" || savedCompletion.current === state.date) return;
+    if (!state?.completion || state.mode !== "official" || persistence !== "guest" || savedCompletion.current === state.date) return;
     savedCompletion.current = state.date;
     progressRepository.save(state.completion).then((summary) => {
       setProgress(summary);
       setOfficialComplete(true);
     }).catch(() => setFeedback(copy.unavailable));
-  }, [copy.unavailable, progressRepository, state]);
+  }, [copy.unavailable, persistence, progressRepository, state]);
 
   useEffect(() => {
     if (state?.phase !== "active" || !state.deadline) return;
@@ -142,7 +145,7 @@ export function DailyChallengeGame({ locale, meta }: { locale: SupportedLocale; 
   if (state.phase === "completed" && state.completion) {
     const completion = state.completion;
     return <main className="inner-page shell">
-      <header className="summary-heading"><p className="eyebrow"><span aria-hidden="true" />{state.mode === "official" ? copy.official : copy.practice} · #{state.challengeNumber}</p><h1>{copy.summary}</h1><p>{copy.summaryIntro}</p><div className="summary-score"><span>{copy.score}</span><strong>{completion.score}</strong></div></header>
+      <header className="summary-heading"><p className="eyebrow"><span aria-hidden="true" />{state.mode === "official" ? copy.official : copy.practice} · #{state.challengeNumber}</p><h1>{copy.summary}</h1><p>{copy.summaryIntro}</p>{state.mode === "official" && <p className="persistence-status" role="status">{persistence === "saved" ? accountCopy.progressSaved : persistence === "failed" ? accountCopy.savingFailed : accountCopy.deviceLocal}</p>}<div className="summary-score"><span>{copy.score}</span><strong>{completion.score}</strong></div></header>
       <section className="summary-grid" aria-label={copy.summary}>
         <div><span>{copy.correctRounds}</span><strong>{completion.correctRounds} / {state.totalRounds}</strong></div><div><span>{copy.incorrectGuesses}</span><strong>{completion.incorrectGuesses}</strong></div><div><span>{copy.bestCombo}</span><strong>{completion.bestCombo}</strong></div>
         <div><span>{copy.average}</span><strong>{completion.averageCorrectMilliseconds === null ? "—" : `${(completion.averageCorrectMilliseconds / 1_000).toFixed(1)} s`}</strong></div><div><span>{copy.reveals}</span><strong>{completion.revealsUsed}</strong></div><div><span>{copy.streak} / {copy.bestStreak}</span><strong>{progress.currentStreak} / {progress.bestStreak}</strong></div>

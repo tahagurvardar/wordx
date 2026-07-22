@@ -4,20 +4,16 @@
 
 WordX is an original Turkish and English word puzzle built around concise clues, deterministic help, and bounded scoring. It does not copy the name, branding, presentation, sounds, scoring rules, question sequence, or complete flow of any television programme or commercial word game.
 
-## Phase 3 status
+## Phase 4A status
 
-Classic, Quick Rush, and Daily Challenge are playable in Turkish and English. Daily Challenge serves the same deterministic five-word set per locale and UTC date, with five 25-second rounds, one Reveal across the challenge, server-authoritative answer checking, signed HttpOnly recovery state, one local official completion per browser, Practice play, summaries, and locale-specific streaks.
-
-## Screenshots
-
-Screenshots will be added after the playable Classic loop is implemented.
+Classic, Quick Rush, and Daily Challenge remain playable without an account. Optional email/password accounts use Better Auth and PostgreSQL to save verified completed games, enforce one signed-in Daily attempt per account/date/locale/challenge version, and provide private statistics and history across devices. Valid device-local Daily records can be imported only after explicit confirmation and remain marked as untrusted guest imports.
 
 ## Technology
 
 - Next.js 16 App Router, React, strict TypeScript
 - Tailwind CSS and custom design tokens/components
 - Vitest, Testing Library, Playwright, and axe-core
-- Prisma with a PostgreSQL-compatible schema
+- Better Auth with its Prisma adapter and PostgreSQL
 - Zod fixture and versioned content-pack validation
 - HMAC-signed, HttpOnly Daily session cookies; no answer pool is sent to the browser
 
@@ -31,7 +27,7 @@ copy .env.example .env
 npm run dev
 ```
 
-The Phase 0 application renders without a database. A database URL is only needed to validate or use Prisma.
+Guest landing and gameplay remain available if account storage is unavailable. Account features require PostgreSQL, applied migrations, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL`.
 
 ## Commands
 
@@ -40,6 +36,7 @@ npm run dev
 npm run lint
 npm run typecheck
 npm test
+npm run test:integration
 npm run test:browser
 npm run content:validate
 npm run prisma:validate
@@ -56,7 +53,7 @@ npm run build
 
 ## Roadmap
 
-Repository ports now isolate word content and Daily progress from their content-pack, browser, and in-memory adapters. Prisma describes a future database-backed Daily model but is not used at runtime. Accounts, editorial tools, and multiplayer remain later work. See [docs/roadmap.md](docs/roadmap.md).
+Account routes include localized sign-in, sign-up, private overview, and private filtered history pages under `/tr` and `/en`. No global leaderboard, public profile, email delivery, password-reset delivery, admin interface, multiplayer, or deployment is included. ADMIN is reserved for a later content-management phase. See [docs/roadmap.md](docs/roadmap.md).
 
 ## License
 

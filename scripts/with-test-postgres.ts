@@ -1,0 +1,119 @@
+import { spawn } from "node:child_process";
+import { mkdir, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import process from "node:process";
+import { Client } from "pg";
+
+const args = process.argv.slice(2);
+if (args.length === 0) throw new Error("Pass a command to run against isolated PostgreSQL.");
+
+const workspaceDir = process.cwd();
+const isolatedRoot = path.resolve(".wordx-postgres");
+const databaseDir = path.join(isolatedRoot, `cluster-${process.pid}`);
+const passwordFile = path.join(isolatedRoot, `password-${process.pid}.txt`);
+const logFile = path.join(isolatedRoot, `postgres-${process.pid}.log`);
+if (!databaseDir.startsWith(isolatedRoot + path.sep)) {
+  throw new Error("Refusing to manage PostgreSQL outside the isolated workspace directory.");
+}
+
+const port = 55_432;
+const user = "wordx_test";
+const password = "wordx_test_only";
+const database = "wordx_phase4a_test";
+
+async function binaries(): Promise<{ initdb: string; pg_ctl: string }> {
+  const platform = process.platform;
+  const architecture = process.arch;
+  const packageName = platform === "win32" && architecture === "x64"
+    ? "@embedded-postgres/windows-x64"
+    : platform === "linux" && architecture === "x64"
+      ? "@embedded-postgres/linux-x64"
+      : platform === "darwin" && architecture === "arm64"
+        ? "@embedded-postgres/darwin-arm64"
+        : platform === "darwin" && architecture === "x64"
+          ? "@embedded-postgres/darwin-x64"
+          : null;
+  if (!packageName) throw new Error(`Unsupported local PostgreSQL platform: ${platform}/${architecture}.`);
+  return import(packageName) as Promise<{ initdb: string; pg_ctl: string }>;
+}
+
+function run(command: string, commandArgs: string[], environment: NodeJS.ProcessEnv, inherit = true): Promise<number> {
+  const windowsNpm = process.platform === "win32" && (command === "npx" || command === "npm");
+  const executable = windowsNpm ? process.execPath : command;
+  const resolvedArgs = windowsNpm
+    ? [path.join(path.dirname(process.execPath), `node_modules/npm/bin/${command}-cli.js`), ...commandArgs]
+    : commandArgs;
+  return new Promise((resolve, reject) => {
+    const child = spawn(executable, resolvedArgs, {
+      cwd: workspaceDir,
+      env: environment,
+      stdio: inherit ? "inherit" : "ignore",
+      shell: false,
+    });
+    child.once("error", reject);
+    child.once("exit", (code) => resolve(code ?? 1));
+  });
+}
+
+async function required(command: string, commandArgs: string[], environment: NodeJS.ProcessEnv, inherit = true) {
+  const code = await run(command, commandArgs, environment, inherit);
+  if (code !== 0) throw new Error(`${path.basename(command)} exited with code ${code}.`);
+}
+
+async function main() {
+  const binary = await binaries();
+  const environment = { ...process.env, LC_MESSAGES: "C" };
+  let started = false;
+  let cleaning = false;
+  const cleanup = async () => {
+    if (cleaning) return;
+    cleaning = true;
+    if (started) await run(binary.pg_ctl, ["stop", "-D", databaseDir, "-m", "fast", "-w"], environment, false);
+    await rm(databaseDir, { recursive: true, force: true });
+    await rm(passwordFile, { force: true });
+    await rm(logFile, { force: true });
+  };
+  const stopForSignal = () => { void cleanup().finally(() => process.exit(0)); };
+  process.once("SIGINT", stopForSignal);
+  process.once("SIGTERM", stopForSignal);
+  await mkdir(isolatedRoot, { recursive: true });
+  await writeFile(passwordFile, `${password}\n`, { encoding: "utf8", mode: 0o600 });
+  process.stdout.write(`[isolated-postgres] running: ${args.join(" ")}\n`);
+  try {
+    await required(binary.initdb, [
+      `--pgdata=${databaseDir}`,
+      "--auth=scram-sha-256",
+      `--username=${user}`,
+      `--pwfile=${passwordFile}`,
+      "--lc-messages=C",
+      "--locale=C",
+      "--encoding=UTF8",
+    ], environment, false);
+    await required(binary.pg_ctl, ["start", "-D", databaseDir, "-l", logFile, "-o", `-p ${port}`, "-w"], environment, false);
+    started = true;
+    const admin = new Client({ host: "127.0.0.1", port, user, password, database: "postgres" });
+    await admin.connect();
+    await admin.query(`CREATE DATABASE ${admin.escapeIdentifier(database)}`);
+    await admin.end();
+
+    const databaseUrl = `postgresql://${user}:${password}@127.0.0.1:${port}/${database}?schema=public`;
+    const testEnvironment = {
+      ...process.env,
+      DATABASE_URL: databaseUrl,
+      WORDX_TEST_DATABASE_URL: databaseUrl,
+      BETTER_AUTH_SECRET: "wordx-test-auth-secret-at-least-thirty-two-characters",
+      BETTER_AUTH_URL: "http://127.0.0.1:3100",
+      WORDX_SESSION_SECRET: "wordx-test-daily-secret-at-least-thirty-two-characters",
+    };
+    await required("npx", ["prisma", "migrate", "deploy"], testEnvironment);
+    const code = await run(args[0], args.slice(1), testEnvironment);
+    if (code !== 0) process.exitCode = code;
+  } finally {
+    await cleanup();
+  }
+}
+
+main().catch((error: unknown) => {
+  process.stderr.write(`[isolated-postgres] failed: ${error instanceof Error ? error.message : String(error)}\n`);
+  process.exitCode = 1;
+});

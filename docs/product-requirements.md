@@ -40,3 +40,7 @@ Authentication, accounts, progression, Daily Challenge, multiplayer, admin UI, p
 ## Phase 2 result and limitations
 
 A guest can complete and replay deterministic, keyboard-accessible Classic and Quick Rush sessions in either locale. Quick Rush supports deadline expiry and finite fixture-pool completion, with statistics derived only from local results. Recovery is same-tab only and intentionally mode-specific and versioned. Database persistence, accounts, progression, Daily Challenge, admin tools, multiplayer, analytics, payments, and deployment remain outside Phase 2.
+
+## Phase 4A account requirements
+
+Accounts are optional: all three modes remain guest-playable. Signed-in players receive private cross-device completed-game history, real aggregates, preferred locale, and PostgreSQL-authoritative Daily completion/streaks. Authentication is email/password without social providers, verification delivery, reset delivery, or public profiles. Guest Daily import requires explicit confirmation, preserves server attempts and local records, and remains labeled as untrusted. Account controls and filters must be keyboard accessible, localized, and responsive at 320px.

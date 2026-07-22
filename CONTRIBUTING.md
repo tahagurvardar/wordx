@@ -13,9 +13,13 @@
 npm run lint
 npm run typecheck
 npm test
+npm run test:integration
+npm run prisma:format:check
 npm run prisma:validate
 npm run build
 ```
+
+`npm run test:integration` starts a disposable real PostgreSQL cluster under `.wordx-postgres`, applies committed migrations, runs the suite, stops PostgreSQL, and removes the cluster. Never point tests at an unknown, staging, or production database. Inspect generated migration SQL before applying it and use `prisma migrate deploy` in CI.
 
 ## Content standards
 
