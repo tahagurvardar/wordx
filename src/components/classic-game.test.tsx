@@ -33,11 +33,11 @@ afterEach(() => {
 });
 
 describe("Classic game UI", () => {
-  it("renders playable Classic and keeps Quick Rush unavailable", () => {
+  it("renders both Classic and Quick Rush as available", () => {
     renderGame();
     expect(screen.getByRole("heading", { name: "Classic" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start Classic" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Unavailable" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Start Quick Rush" })).toBeEnabled();
   });
 
   it("accepts Turkish keyboard characters", async () => {
@@ -175,9 +175,9 @@ describe("Classic game UI", () => {
 
   it("renders natural English and Turkish mode-selection copy", () => {
     const { unmount } = renderGame("en");
-    expect(screen.getByText("Classic is playable in Phase 1. Quick Rush remains unavailable.")).toBeInTheDocument();
+    expect(screen.getByText("Classic and Quick Rush are playable locally in Turkish and English.")).toBeInTheDocument();
     unmount();
     renderGame("tr");
-    expect(screen.getByText("Classic Faz 1'de oynanabilir. Hızlı Seri henüz kullanılamıyor.")).toBeInTheDocument();
+    expect(screen.getByText("Classic ve Hızlı Seri, Türkçe ve İngilizce olarak yerelde oynanabilir.")).toBeInTheDocument();
   });
 });

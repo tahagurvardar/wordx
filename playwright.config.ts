@@ -23,6 +23,8 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       NEXT_PUBLIC_WORDX_TEST_ROUND_SECONDS: "30",
+      NEXT_PUBLIC_WORDX_TEST_QUICK_SECONDS: "30",
+      NEXT_PUBLIC_WORDX_TEST_TRANSITION_MS: "0",
     },
   },
 });

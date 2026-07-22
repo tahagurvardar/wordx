@@ -35,6 +35,10 @@ export interface GameConfig {
     sessionSeconds: number;
     incorrectTimePenaltySeconds: number;
     skipTimePenaltySeconds: number;
+    transitionMilliseconds: number;
+    speedBonusWindowSeconds: number;
+    speedBonusCap: number;
+    correctScoreCap: number;
   };
   scoring: {
     pointsPerLetter: number;

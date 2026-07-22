@@ -10,13 +10,11 @@ Completed locally: guest session state machine and ten-round flow; localized ans
 
 ## Phase 2 — Quick Rush
 
-Sixty-second session loop, skip and incorrect-answer penalties, rapid focus management, and mode-specific balance testing.
-
-Quick Rush remains unavailable in the Phase 1 interface.
+Completed locally: deterministic locale fixture pool; one shared 60-second deadline; capped base and speed scoring; wrong-answer and Skip time penalties; atomic rapid transitions; pool-exhaustion handling; bilingual summaries; same-tab recovery; keyboard and mobile workflows; and controlled-clock browser coverage.
 
 ## Phase 3 — Daily and persistence
 
-PostgreSQL repository layer, published Daily Challenge, content versioning, anonymous history, and operational monitoring that does not require advertising analytics.
+Future work: PostgreSQL repository layer, published Daily Challenge, content versioning, anonymous history, and operational monitoring that does not require advertising analytics. Phase 2 still has no runtime database dependency or persistent progression.
 
 ## Phase 4 — Accounts and progression
 

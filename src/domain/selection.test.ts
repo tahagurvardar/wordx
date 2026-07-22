@@ -3,6 +3,7 @@ import { developmentWords } from "@/content/fixtures";
 import {
   removeDuplicateAnswers,
   selectClassicWordsFromSeed,
+  selectQuickRushWordsFromSeed,
   selectDeterministicReveal,
   selectWordsFromSeed,
 } from "@/domain/selection";
@@ -55,5 +56,17 @@ describe("deterministic selection", () => {
       "easy", "medium", "easy", "medium", "hard",
       "medium", "easy", "hard", "medium", "hard",
     ]);
+  });
+
+  it("builds a deterministic, non-repeating Quick Rush pool", () => {
+    const first = selectQuickRushWordsFromSeed(developmentWords, "en", "rush-42");
+    const again = selectQuickRushWordsFromSeed(developmentWords, "en", "rush-42");
+    const different = selectQuickRushWordsFromSeed(developmentWords, "en", "rush-43");
+    expect(first).toHaveLength(12);
+    expect(first.map(({ id }) => id)).toEqual(again.map(({ id }) => id));
+    expect(first.map(({ id }) => id)).not.toEqual(different.map(({ id }) => id));
+    expect(new Set(first.map(({ answerNormalized }) => answerNormalized)).size).toBe(12);
+    expect(new Set(first.map(({ difficulty }) => difficulty)).size).toBe(3);
+    expect(new Set(first.map(({ answerDisplay }) => Array.from(answerDisplay).length)).size).toBeGreaterThan(2);
   });
 });

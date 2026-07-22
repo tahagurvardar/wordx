@@ -4,9 +4,9 @@
 
 WordX is an original Turkish and English word puzzle built around concise clues, deterministic help, and bounded scoring. It does not copy the name, branding, presentation, sounds, scoring rules, question sequence, or complete flow of any television programme or commercial word game.
 
-## Phase 1 status
+## Phase 2 status
 
-Classic is playable in Turkish and English as a deterministic ten-round guest session. It includes localized clues, a deadline-based timer, masked answers, normal guesses, Reveal, one-use Freeze, confirmed Risk Answers, bounded scoring and combos, per-round breakdowns, a final summary, same-seed replay, new seeds, and validated same-tab recovery. Quick Rush remains clearly unavailable.
+Classic and Quick Rush are playable in Turkish and English. Classic retains its deterministic ten-round tactical flow. Quick Rush adds a deterministic 12-word fixture pool, one shared 60-second deadline, capped correct-answer and speed scores, configured time penalties for wrong guesses and Skip, automatic word transitions, fixture-exhaustion completion, detailed summaries, seed replay, and validated same-tab recovery.
 
 ## Screenshots
 
@@ -48,12 +48,12 @@ npm run build
 
 - `/` — language selection
 - `/tr` and `/en` — localized landing pages
-- `/tr/play` and `/en/play` — mode selection and playable Classic
+- `/tr/play` and `/en/play` — mode selection plus playable Classic and Quick Rush
 - `/tr/how-to-play` and `/en/how-to-play` — localized rules
 
 ## Roadmap
 
-Phase 2 adds Quick Rush. Database persistence, Daily Challenge, accounts, editorial tools, and multiplayer remain future work. See [docs/roadmap.md](docs/roadmap.md).
+Phase 3 introduces the first optional persistence boundary and Daily Challenge work. Accounts, editorial tools, and multiplayer remain later work. See [docs/roadmap.md](docs/roadmap.md).
 
 ## License
 

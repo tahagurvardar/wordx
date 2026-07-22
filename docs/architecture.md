@@ -8,8 +8,8 @@ The dependency direction is intentional:
 
 ```text
 app routes → shared UI → dictionaries/config
-                    ↘ framework-independent Classic state machine ← validated fixtures
-sessionStorage (validated recovery snapshot) · Prisma schema (future boundary)
+                    ↘ framework-independent mode state machines ← validated fixtures
+mode-specific sessionStorage snapshots · Prisma schema (future boundary)
 ```
 
 ## Boundaries
@@ -18,7 +18,7 @@ sessionStorage (validated recovery snapshot) · Prisma schema (future boundary)
 - `src/components`: reusable, locale-agnostic presentation. No scoring decisions.
 - `src/i18n`: dictionaries with one shared TypeScript contract.
 - `src/config`: rename-safe brand values and numeric game configuration.
-- `src/domain`: pure types, normalization, scoring, seeded selection, duplicate prevention, deterministic reveal, Classic transitions, snapshot validation, and summary statistics.
+- `src/domain`: pure types, normalization, mode-specific scoring, seeded selection, duplicate prevention, deterministic reveal, Classic and Quick Rush transitions, snapshot validation, and summary statistics.
 - `src/content`: Zod schema and an in-memory typed development fixture.
 - `prisma`: PostgreSQL-compatible future persistence model. No client is initialized in Phase 0.
 
@@ -26,10 +26,12 @@ sessionStorage (validated recovery snapshot) · Prisma schema (future boundary)
 
 Localized routes are statically generated from `generateStaticParams`. The interactive Classic client component delegates gameplay decisions to one pure reducer transition function. The reducer stores fixture IDs rather than answer strings, rejects phase-invalid actions, and produces immutable round results using centralized scoring functions.
 
-Each active round has an absolute deadline. Display ticks only trigger recalculation; they are not the source of truth. Freeze adds exactly five seconds to the deadline and records its real start/end instants, so background-tab throttling cannot grant extra time. Visibility changes trigger immediate reconciliation.
+Classic and Quick Rush have dedicated reducers with shared domain primitives rather than one overly generic engine. Quick Rush phases are `idle`, `active`, `transitioning`, and `completed`. Correct answers and skips resolve once into immutable word results; the transition phase rejects duplicate actions and advances atomically.
 
-Phase 1 reads validated fixtures in memory and performs no network or database access. A versioned Zod-validated `sessionStorage` snapshot contains IDs, timing state, mechanic flags, and results—not form input or authored answers. An expired restored deadline resolves as timed out. A later repository layer can map Prisma records to domain types without importing Prisma into pure game logic.
+Classic rounds and the full Quick Rush session use absolute deadlines. Display ticks only trigger recalculation; they are not the source of truth. Classic Freeze adds exactly five seconds to its round deadline. Quick Rush wrong answers subtract two seconds and Skip subtracts one second from the shared deadline. Background-tab visibility changes trigger immediate reconciliation in both modes.
+
+Phase 2 reads validated fixtures in memory and performs no network or database access. Separate versioned Zod schemas and storage keys prevent Classic and Quick Rush snapshots from being confused. Snapshots contain stable IDs, timing authority, mechanic state, and results—not form input or duplicated authored answers. Expired Quick Rush snapshots complete as timed out; exhausted pools restore as completed. A later repository layer can map Prisma records to domain types without importing Prisma into pure game logic.
 
 ## Quality and security
 
-Strict TypeScript, ESLint, Vitest, Testing Library, Playwright, axe-core, Prisma validation, and production builds form the quality gates. Browser coverage exercises both locales, keyboard submission, strategic mechanics, 320px reflow, and serious automated accessibility checks. No credentials, authentication assumptions, server persistence, or external services exist in this phase.
+Strict TypeScript, ESLint, Vitest, Testing Library, Playwright, axe-core, Prisma validation, and production builds form the quality gates. Browser coverage exercises both modes and locales, controlled clocks, recovery, keyboard submission, 320px reflow, reduced motion, and serious automated accessibility checks. No credentials, authentication assumptions, server persistence, or external services exist in this phase.
