@@ -1,0 +1,29 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getAuth } from "@/server/auth";
+import { getPrisma } from "@/server/database";
+import { getServerSession } from "@/server/session";
+
+const inputSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("revoke"), sessionId: z.string().min(1).max(200) }).strict(),
+  z.object({ action: z.literal("revokeOthers") }).strict(),
+]);
+
+export async function POST(request: Request) {
+  try {
+    const session = await getServerSession(request.headers);
+    if (!session) return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });
+    const input = inputSchema.parse(await request.json());
+    if (input.action === "revokeOthers") {
+      await getAuth().api.revokeOtherSessions({ headers: request.headers });
+      return NextResponse.json({ revoked: true });
+    }
+    if (input.sessionId === session.session.id) return NextResponse.json({ error: "CURRENT_SESSION" }, { status: 400 });
+    const target = await getPrisma().session.findFirst({ where: { id: input.sessionId, userId: session.user.id }, select: { token: true } });
+    if (target) await getAuth().api.revokeSession({ headers: request.headers, body: { token: target.token } });
+    return NextResponse.json({ revoked: true });
+  } catch (error) {
+    if (error instanceof z.ZodError || error instanceof SyntaxError) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
+    return NextResponse.json({ error: "SESSION_ACTION_FAILED" }, { status: 503 });
+  }
+}

@@ -7,6 +7,7 @@ import { calculateQuickRushCorrectScore } from "@/domain/quick-rush-scoring";
 import { calculateBaseScore, calculateRoundScore } from "@/domain/scoring";
 import { selectClassicWordsFromSeed, selectQuickRushWordsFromSeed } from "@/domain/selection";
 import type { SupportedLocale } from "@/domain/types";
+import { processProgressionTx } from "@/application/progression-service";
 
 const completionInputSchema = z.object({
   idempotencyKey: z.string().uuid(),
@@ -85,7 +86,8 @@ export class GameResultService {
     const completedAt = new Date();
     const durationMs = state.rounds.reduce((sum, round) => sum + round.responseMs, 0);
     try {
-      return await this.prisma.classicGameResult.create({ data: {
+      return await this.prisma.$transaction(async (tx) => {
+        const result = await tx.classicGameResult.create({ data: {
         userId, idempotencyKey, language: language(state.locale), seed: state.seed, score: stats.totalScore,
         startedAt: new Date(completedAt.getTime() - durationMs), completedAt, durationMs,
         correctCount: stats.correctRounds, timedOutCount: stats.timedOutRounds, failedRiskCount: stats.failedRounds,
@@ -99,10 +101,15 @@ export class GameResultService {
           baseScore: round.score.base, revealPenalty: round.score.revealPenalty, incorrectPenalty: round.score.incorrectGuessPenalty,
           timeBonus: round.score.timeBonus, comboBonus: round.score.comboBonus, riskMultiplierBps: Math.round(round.score.riskMultiplier * 10_000), score: round.score.total,
         })) },
-      }});
+        }});
+        await processProgressionTx(tx, userId, "CLASSIC", result.id);
+        return result;
+      });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-        return this.prisma.classicGameResult.findUniqueOrThrow({ where: { userId_idempotencyKey: { userId, idempotencyKey } } });
+        const result = await this.prisma.classicGameResult.findUniqueOrThrow({ where: { userId_idempotencyKey: { userId, idempotencyKey } } });
+        await this.prisma.$transaction((tx) => processProgressionTx(tx, userId, "CLASSIC", result.id));
+        return result;
       }
       throw error;
     }
@@ -115,7 +122,8 @@ export class GameResultService {
     let bestStreak = 0;
     for (const result of state.results) { streak = result.outcome === "correct" ? streak + 1 : 0; bestStreak = Math.max(bestStreak, streak); }
     try {
-      return await this.prisma.quickRushGameResult.create({ data: {
+      return await this.prisma.$transaction(async (tx) => {
+        const result = await tx.quickRushGameResult.create({ data: {
         userId, idempotencyKey, language: language(state.locale), seed: state.seed, score: stats.totalScore,
         completionReason: state.completionReason!, startedAt: new Date(state.startedAtMs), completedAt: new Date(state.completedAtMs!),
         durationMs: stats.durationMs, correctCount: stats.correctAnswers, skippedCount: stats.skippedWords,
@@ -125,10 +133,15 @@ export class GameResultService {
         words: { create: state.results.map((result) => ({ position: result.sequence, wordId: result.wordId, outcome: result.outcome,
           responseMs: result.responseMs, incorrectAttempts: result.incorrectAttempts, penaltySeconds: result.penaltySeconds,
           baseScore: result.score.base, speedBonus: result.score.speedBonus, score: result.score.total })) },
-      }});
+        }});
+        await processProgressionTx(tx, userId, "QUICK_RUSH", result.id);
+        return result;
+      });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-        return this.prisma.quickRushGameResult.findUniqueOrThrow({ where: { userId_idempotencyKey: { userId, idempotencyKey } } });
+        const result = await this.prisma.quickRushGameResult.findUniqueOrThrow({ where: { userId_idempotencyKey: { userId, idempotencyKey } } });
+        await this.prisma.$transaction((tx) => processProgressionTx(tx, userId, "QUICK_RUSH", result.id));
+        return result;
       }
       throw error;
     }

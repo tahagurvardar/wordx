@@ -3,6 +3,7 @@ import { GAME_CONFIG } from "@/config/game";
 import { summarizeDailyProgress } from "@/domain/daily-progress";
 import type { DailyCompletionRecord, DailyProgressRepository, DailyProgressSummary } from "@/domain/repositories";
 import type { SupportedLocale } from "@/domain/types";
+import { processProgressionTx } from "@/application/progression-service";
 
 const language = (locale: SupportedLocale) => locale === "tr" ? "TR" as const : "EN" as const;
 const dateValue = (date: string) => new Date(`${date}T00:00:00.000Z`);
@@ -77,7 +78,8 @@ export class PrismaDailyProgressRepository implements DailyProgressRepository {
       challengeVersion: challengeVersion(record),
     };
     try {
-      await this.prisma.dailyAttempt.create({ data: {
+      await this.prisma.$transaction(async (tx) => {
+        const attempt = await tx.dailyAttempt.create({ data: {
         ...identity,
         idempotencyKey: `daily:${record.date}:${record.locale}:${challengeVersion(record)}`,
         challengeNumber: record.challengeNumber,
@@ -107,13 +109,18 @@ export class PrismaDailyProgressRepository implements DailyProgressRepository {
           comboBonus: round.score.comboBonus,
           score: round.score.total,
         })) },
-      }});
+        }});
+        if (source === DailyAttemptSource.SERVER_PLAY) await processProgressionTx(tx, this.userId, "DAILY_CHALLENGE", attempt.id);
+      });
       return { created: true };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-        await this.prisma.dailyAttempt.findUniqueOrThrow({
+        const attempt = await this.prisma.dailyAttempt.findUniqueOrThrow({
           where: { userId_date_language_challengeVersion: identity },
         });
+        if (source === DailyAttemptSource.SERVER_PLAY && attempt.source === DailyAttemptSource.SERVER_PLAY) {
+          await this.prisma.$transaction((tx) => processProgressionTx(tx, this.userId, "DAILY_CHALLENGE", attempt.id));
+        }
         return { created: false };
       }
       throw error;

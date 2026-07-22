@@ -53,6 +53,9 @@ test("a signed-in Classic completion appears in account history", async ({ page 
   await page.goto("/en/account/history?mode=classic&language=en");
   await expect(page.locator(".history-list li")).toHaveCount(1);
   await expect(page.locator(".history-list li").first()).toContainText("Classic");
+  await page.goto("/en/account/progress");
+  await expect(page.getByText("200", { exact: true })).toBeVisible();
+  await expect(page.getByText("Perfect Classic")).toBeVisible();
 });
 
 test("account forms remain accessible at a narrow viewport", async ({ page }) => {
@@ -107,4 +110,6 @@ test("a signed-in Quick Rush completion appears in account history", async ({ pa
   await page.goto("/en/account/history?mode=quick-rush&language=en");
   await expect(page.locator(".history-list li")).toHaveCount(1);
   await expect(page.locator(".history-list li").first()).toContainText("Quick Rush");
+  await page.goto("/en/account/progress");
+  await expect(page.getByText("Rush completionist")).toBeVisible();
 });

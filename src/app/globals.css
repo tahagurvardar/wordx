@@ -240,6 +240,40 @@ button, a { -webkit-tap-highlight-color: transparent; }
 .history-list li > div { display: grid; gap: 5px; }
 .history-list li > div:last-child { text-align: right; }
 .history-list span, .history-list time, .empty-state { color: var(--muted); }
+.account-nav { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.account-nav a { min-height: 44px; padding: 11px 14px; border-radius: 10px; color: var(--muted); font-weight: 750; text-decoration: none; }
+.account-nav a:hover, .account-nav a:focus-visible { background: var(--surface); color: var(--foreground); }
+.button-danger { border: 1px solid #a9382d; background: #a9382d; color: #fff; }
+.danger-zone { border-color: color-mix(in srgb, #a9382d 55%, var(--line)); }
+.confirmation-dialog { width: min(560px, calc(100% - 28px)); padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--foreground); box-shadow: var(--shadow); }
+.confirmation-dialog::backdrop { background: rgb(0 0 0 / .58); }
+.confirmation-dialog form { display: grid; gap: 16px; padding: 28px; }
+.confirmation-dialog h2, .confirmation-dialog p { margin: 0; }
+.confirmation-dialog input[type="password"] { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--background); color: inherit; font: inherit; }
+.checkbox-row { display: flex; gap: 10px; align-items: flex-start; }
+.checkbox-row input { width: 20px; height: 20px; flex: none; }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.session-list, .achievement-grid, .xp-list { display: grid; gap: 12px; margin: 0 0 20px; padding: 0; list-style: none; }
+.session-list li { display: grid; grid-template-columns: minmax(130px, .8fr) 1.5fr auto; gap: 18px; align-items: center; padding: 18px; border: 1px solid var(--line); border-radius: 14px; }
+.session-list li > div { display: grid; gap: 5px; }
+.session-list span, .session-list dt, .session-list dd { color: var(--muted); font-size: .84rem; }
+.session-list dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0; }
+.session-list dl div { display: grid; gap: 3px; }
+.session-list dd { margin: 0; }
+.progress-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.progress-summary div { display: grid; gap: 12px; padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.progress-summary span { color: var(--muted); }
+.progress-summary strong { font-size: 1.8rem; }
+.account-card progress { width: 100%; height: 18px; margin-top: 12px; accent-color: var(--accent-strong); }
+.achievement-grid { grid-template-columns: repeat(2, 1fr); }
+.achievement-grid li { display: flex; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; }
+.achievement-grid li > span { color: var(--muted); font-size: 1.5rem; }
+.achievement-grid li[data-unlocked="true"] > span { color: var(--accent-strong); }
+.achievement-grid li div { display: grid; gap: 5px; }
+.achievement-grid li div > span, .achievement-grid p, .achievement-grid time { margin: 0; color: var(--muted); font-size: .86rem; }
+.xp-list li { display: flex; justify-content: space-between; gap: 20px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.xp-list li div { display: grid; gap: 4px; }
+.xp-list time { color: var(--muted); font-size: .84rem; }
 
 @media (max-width: 780px) {
   .shell { width: min(100% - 28px, 680px); }
@@ -301,6 +335,8 @@ button, a { -webkit-tap-highlight-color: transparent; }
   .account-stats { grid-template-columns: 1fr; }
   .history-list li { flex-direction: column; }
   .history-list li > div:last-child { text-align: left; }
+  .session-list li { grid-template-columns: 1fr; }
+  .session-list dl, .progress-summary, .achievement-grid { grid-template-columns: 1fr; }
 }
 
 @media (prefers-reduced-motion: reduce) {

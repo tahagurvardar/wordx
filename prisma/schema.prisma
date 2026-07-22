@@ -54,21 +54,48 @@ enum DailyAttemptSource {
   GUEST_IMPORT
 }
 
+enum ProgressionSourceType {
+  CLASSIC
+  QUICK_RUSH
+  DAILY_CHALLENGE
+}
+
+enum ProgressionReason {
+  CLASSIC_COMPLETION
+  QUICK_RUSH_COMPLETION
+  DAILY_COMPLETION
+}
+
+enum AchievementKey {
+  FIRST_GAME
+  FIRST_CLASSIC_COMPLETION
+  FIRST_QUICK_RUSH_COMPLETION
+  FIRST_DAILY_COMPLETION
+  DAILY_STREAK_3
+  DAILY_STREAK_7
+  CLASSIC_PERFECT
+  QUICK_RUSH_ALL_WORDS
+  TEN_GAMES_COMPLETED
+  FIFTY_GAMES_COMPLETED
+}
+
 model User {
-  id               String                @id @default(cuid())
+  id               String                   @id @default(cuid())
   name             String
-  email            String                @unique
-  emailVerified    Boolean               @default(false)
+  email            String                   @unique
+  emailVerified    Boolean                  @default(false)
   image            String?
-  role             UserRole              @default(USER)
+  role             UserRole                 @default(USER)
   preferredLocale  Language?
-  createdAt        DateTime              @default(now())
-  updatedAt        DateTime              @updatedAt
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
   sessions         Session[]
   accounts         Account[]
   classicResults   ClassicGameResult[]
   quickRushResults QuickRushGameResult[]
   dailyAttempts    DailyAttempt[]
+  progression      ProgressionLedgerEntry[]
+  achievements     AchievementUnlock[]
 
   @@index([createdAt])
 }
@@ -405,6 +432,33 @@ model DailyAttemptRound {
   @@unique([attemptId, position])
   @@unique([attemptId, wordId])
   @@index([wordId])
+}
+
+model ProgressionLedgerEntry {
+  id         String                @id @default(cuid())
+  user       User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  sourceType ProgressionSourceType
+  sourceId   String
+  xpAmount   Int
+  reason     ProgressionReason
+  createdAt  DateTime              @default(now())
+
+  @@unique([userId, sourceType, sourceId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([sourceType, sourceId])
+}
+
+model AchievementUnlock {
+  id         String         @id @default(cuid())
+  user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId     String
+  key        AchievementKey
+  unlockedAt DateTime       @default(now())
+
+  @@unique([userId, key])
+  @@index([userId, unlockedAt(sort: Desc)])
+  @@index([key])
 }
 
 model ContentReport {

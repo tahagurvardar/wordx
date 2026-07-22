@@ -59,6 +59,8 @@ jobs:
         run: npm test
       - name: Run PostgreSQL integration tests
         run: npm run test:integration:direct
+      - name: Run progression rebuild dry-run
+        run: npm run progression:rebuild:test
       - name: Build production application
         run: npm run build
       - name: Install Playwright browser

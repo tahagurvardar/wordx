@@ -233,6 +233,81 @@ export interface Dictionary {
     daily: string;
     englishLanguage: string;
     turkishLanguage: string;
+    overviewNav: string;
+    progress: string;
+    security: string;
+    privacy: string;
+    signOut: string;
+    dataExport: string;
+    exportExplanation: string;
+    exportExcludes: string;
+    downloadData: string;
+    exportFailed: string;
+    deleteAccount: string;
+    permanentDeletion: string;
+    deleteExplanation: string;
+    downloadRecommended: string;
+    openDeletion: string;
+    deleteDialogTitle: string;
+    deleteConfirmation: string;
+    confirmDeletionCheck: string;
+    deleteFinal: string;
+    cancel: string;
+    reauthenticationFailed: string;
+    deleteFailed: string;
+    accountDeleted: string;
+    accountDeletedBody: string;
+    activeSessions: string;
+    securityIntro: string;
+    currentSession: string;
+    created: string;
+    updated: string;
+    expires: string;
+    device: string;
+    unknownDevice: string;
+    revokeSession: string;
+    revokeOthers: string;
+    confirmRevokeOthers: string;
+    sessionRevoked: string;
+    sessionsRevoked: string;
+    sessionActionFailed: string;
+    noOtherSessions: string;
+    progressTitle: string;
+    progressIntro: string;
+    level: string;
+    totalXp: string;
+    xpUnit: string;
+    xpToNext: string;
+    maximumLevel: string;
+    achievements: string;
+    locked: string;
+    unlocked: string;
+    recentXp: string;
+    noXp: string;
+    totalTrustedGames: string;
+    classicXp: string;
+    quickRushXp: string;
+    dailyXp: string;
+    firstGame: string;
+    firstGameCondition: string;
+    firstClassic: string;
+    firstClassicCondition: string;
+    firstQuickRush: string;
+    firstQuickRushCondition: string;
+    firstDaily: string;
+    firstDailyCondition: string;
+    dailyStreak3: string;
+    dailyStreak3Condition: string;
+    dailyStreak7: string;
+    dailyStreak7Condition: string;
+    classicPerfect: string;
+    classicPerfectCondition: string;
+    quickAllWords: string;
+    quickAllWordsCondition: string;
+    tenGames: string;
+    tenGamesCondition: string;
+    fiftyGames: string;
+    fiftyGamesCondition: string;
   };
   rules: {
     eyebrow: string;
@@ -475,6 +550,16 @@ const en: Dictionary = {
     alreadyExists: "Already saved", rejected: "Rejected", noGames: "No completed games match these filters.",
     allModes: "All modes", allLocales: "All languages", filter: "Apply filters", score: "Score", completedAt: "Completed",
     nextPage: "Next page", previousPage: "Previous page", classic: "Classic", quickRush: "Quick Rush", daily: "Daily Challenge", englishLanguage: "English", turkishLanguage: "Turkish",
+    overviewNav: "Overview", progress: "Progress", security: "Security", privacy: "Privacy", signOut: "Sign out",
+    dataExport: "Data export", exportExplanation: "Download a versioned JSON copy of your account, preferences, game history, imported Daily records, XP ledger, and achievement unlocks.",
+    exportExcludes: "The export excludes passwords, credentials, session tokens, cookies, verification tokens, secrets, and internal logs.", downloadData: "Download my data", exportFailed: "Export failed. Please try again.",
+    deleteAccount: "Delete account", permanentDeletion: "Permanent deletion", deleteExplanation: "Permanently deletes your account, authentication sessions, game history, imported records, XP, and achievements. This cannot be undone.",
+    downloadRecommended: "We recommend downloading your data first, but it is not required.", openDeletion: "Continue to account deletion", deleteDialogTitle: "Permanently delete account?", deleteConfirmation: "Enter your current password and confirm that you understand all account data will be permanently deleted.",
+    confirmDeletionCheck: "I understand that this deletion is permanent.", deleteFinal: "Permanently delete my account", cancel: "Cancel", reauthenticationFailed: "Reauthentication failed.", deleteFailed: "Account deletion failed. No deletion was reported.", accountDeleted: "Account deleted", accountDeletedBody: "Your WordX account and its saved data have been permanently deleted. Guest play remains available.",
+    activeSessions: "Active sessions", securityIntro: "Review sessions stored for your account and revoke access you no longer use.", currentSession: "Current session", created: "Created", updated: "Last updated", expires: "Expires", device: "Device", unknownDevice: "Saved browser session",
+    revokeSession: "Revoke session", revokeOthers: "Revoke all other sessions", confirmRevokeOthers: "Revoke every other active session while keeping this one?", sessionRevoked: "Session revoked.", sessionsRevoked: "All other sessions revoked.", sessionActionFailed: "The session action could not be completed.", noOtherSessions: "No other active sessions.",
+    progressTitle: "Your progress", progressIntro: "Private XP and achievements are derived only from trusted completed games and never affect gameplay access or difficulty.", level: "Level", totalXp: "Total XP", xpUnit: "XP", xpToNext: "XP to next level", maximumLevel: "Maximum level reached", achievements: "Achievements", locked: "Locked", unlocked: "Unlocked", recentXp: "Recent XP", noXp: "Complete a signed-in Classic, Quick Rush, or official Daily game to earn XP.", totalTrustedGames: "Trusted completed games", classicXp: "Classic completion", quickRushXp: "Quick Rush completion", dailyXp: "Daily completion",
+    firstGame: "First game", firstGameCondition: "Complete one trusted game.", firstClassic: "Classic beginnings", firstClassicCondition: "Complete one Classic game.", firstQuickRush: "Quick start", firstQuickRushCondition: "Complete one Quick Rush game.", firstDaily: "Daily debut", firstDailyCondition: "Complete one official Daily Challenge.", dailyStreak3: "Three-day rhythm", dailyStreak3Condition: "Complete official Daily Challenges on three consecutive days.", dailyStreak7: "Seven-day rhythm", dailyStreak7Condition: "Complete official Daily Challenges on seven consecutive days.", classicPerfect: "Perfect Classic", classicPerfectCondition: "Answer all ten Classic rounds correctly.", quickAllWords: "Rush completionist", quickAllWordsCondition: "Correctly solve every available Quick Rush word.", tenGames: "Ten games", tenGamesCondition: "Complete ten trusted games.", fiftyGames: "Fifty games", fiftyGamesCondition: "Complete fifty trusted games.",
   },
   rules: {
     eyebrow: "How to play",
@@ -510,7 +595,7 @@ const en: Dictionary = {
   footer: {
     disclaimer:
       "WordX is an original word game and is not affiliated with any television programme or commercial word-game brand.",
-    phase: "Phase 4A · Optional accounts and persistent progress",
+    phase: "Phase 4B · Privacy controls and private progression",
   },
 };
 
@@ -727,6 +812,16 @@ const tr: Dictionary = {
     alreadyExists: "Zaten kayıtlı", rejected: "Reddedildi", noGames: "Bu filtrelere uyan tamamlanmış oyun yok.",
     allModes: "Tüm modlar", allLocales: "Tüm diller", filter: "Filtreleri uygula", score: "Puan", completedAt: "Tamamlandı",
     nextPage: "Sonraki sayfa", previousPage: "Önceki sayfa", classic: "Classic", quickRush: "Hızlı Seri", daily: "Günlük Görev", englishLanguage: "İngilizce", turkishLanguage: "Türkçe",
+    overviewNav: "Genel bakış", progress: "İlerleme", security: "Güvenlik", privacy: "Gizlilik", signOut: "Çıkış yap",
+    dataExport: "Veri dışa aktarma", exportExplanation: "Hesabının, tercihlerinin, oyun geçmişinin, içe aktarılan Günlük kayıtlarının, XP defterinin ve başarımlarının sürümlü JSON kopyasını indir.",
+    exportExcludes: "Dışa aktarma; parolaları, kimlik bilgilerini, oturum belirteçlerini, çerezleri, doğrulama belirteçlerini, gizli anahtarları ve iç günlükleri içermez.", downloadData: "Verilerimi indir", exportFailed: "Dışa aktarma başarısız oldu. Lütfen yeniden dene.",
+    deleteAccount: "Hesabı sil", permanentDeletion: "Kalıcı silme", deleteExplanation: "Hesabını, kimlik doğrulama oturumlarını, oyun geçmişini, içe aktarılan kayıtları, XP'yi ve başarımları kalıcı olarak siler. Bu işlem geri alınamaz.",
+    downloadRecommended: "Önce verilerini indirmeni öneririz; ancak bu zorunlu değildir.", openDeletion: "Hesap silme işlemine devam et", deleteDialogTitle: "Hesap kalıcı olarak silinsin mi?", deleteConfirmation: "Güncel parolanı gir ve tüm hesap verilerinin kalıcı olarak silineceğini anladığını doğrula.",
+    confirmDeletionCheck: "Bu silme işleminin kalıcı olduğunu anlıyorum.", deleteFinal: "Hesabımı kalıcı olarak sil", cancel: "Vazgeç", reauthenticationFailed: "Yeniden kimlik doğrulama başarısız oldu.", deleteFailed: "Hesap silinemedi. Silme işlemi başarılı olarak bildirilmedi.", accountDeleted: "Hesap silindi", accountDeletedBody: "WordX hesabın ve kayıtlı verileri kalıcı olarak silindi. Misafir olarak oynamaya devam edebilirsin.",
+    activeSessions: "Etkin oturumlar", securityIntro: "Hesabında kayıtlı oturumları incele ve artık kullanmadığın erişimleri iptal et.", currentSession: "Geçerli oturum", created: "Oluşturuldu", updated: "Son güncelleme", expires: "Sona erme", device: "Cihaz", unknownDevice: "Kayıtlı tarayıcı oturumu",
+    revokeSession: "Oturumu iptal et", revokeOthers: "Diğer tüm oturumları iptal et", confirmRevokeOthers: "Bu oturumu koruyup diğer tüm etkin oturumlar iptal edilsin mi?", sessionRevoked: "Oturum iptal edildi.", sessionsRevoked: "Diğer tüm oturumlar iptal edildi.", sessionActionFailed: "Oturum işlemi tamamlanamadı.", noOtherSessions: "Başka etkin oturum yok.",
+    progressTitle: "İlerlemen", progressIntro: "Özel XP ve başarımlar yalnızca güvenilir tamamlanmış oyunlardan türetilir; oyun erişimini veya zorluğunu etkilemez.", level: "Seviye", totalXp: "Toplam XP", xpUnit: "XP", xpToNext: "Sonraki seviyeye kalan XP", maximumLevel: "En yüksek seviyeye ulaşıldı", achievements: "Başarımlar", locked: "Kilitli", unlocked: "Açıldı", recentXp: "Son XP hareketleri", noXp: "XP kazanmak için giriş yaptıktan sonra Classic, Hızlı Seri veya resmî Günlük oyununu tamamla.", totalTrustedGames: "Güvenilir tamamlanan oyunlar", classicXp: "Classic tamamlaması", quickRushXp: "Hızlı Seri tamamlaması", dailyXp: "Günlük tamamlaması",
+    firstGame: "İlk oyun", firstGameCondition: "Bir güvenilir oyunu tamamla.", firstClassic: "Classic başlangıcı", firstClassicCondition: "Bir Classic oyununu tamamla.", firstQuickRush: "Hızlı başlangıç", firstQuickRushCondition: "Bir Hızlı Seri oyununu tamamla.", firstDaily: "Günlük başlangıç", firstDailyCondition: "Bir resmî Günlük Görevi tamamla.", dailyStreak3: "Üç günlük ritim", dailyStreak3Condition: "Üç ardışık günde resmî Günlük Görev tamamla.", dailyStreak7: "Yedi günlük ritim", dailyStreak7Condition: "Yedi ardışık günde resmî Günlük Görev tamamla.", classicPerfect: "Kusursuz Classic", classicPerfectCondition: "On Classic turunun tamamını doğru yanıtla.", quickAllWords: "Seri tamamlayıcı", quickAllWordsCondition: "Mevcut tüm Hızlı Seri kelimelerini doğru çöz.", tenGames: "On oyun", tenGamesCondition: "On güvenilir oyun tamamla.", fiftyGames: "Elli oyun", fiftyGamesCondition: "Elli güvenilir oyun tamamla.",
   },
   rules: {
     eyebrow: "Nasıl oynanır",
@@ -762,7 +857,7 @@ const tr: Dictionary = {
   footer: {
     disclaimer:
       "WordX özgün bir kelime oyunudur; herhangi bir televizyon programı veya ticari kelime oyunu markasıyla bağlantılı değildir.",
-    phase: "Faz 4A · İsteğe bağlı hesaplar ve kalıcı ilerleme",
+    phase: "Faz 4B · Gizlilik denetimleri ve özel ilerleme",
   },
 };
 
