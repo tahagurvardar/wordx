@@ -16,10 +16,13 @@ npm test
 npm run test:integration
 npm run prisma:format:check
 npm run prisma:validate
+npm run progression:rebuild:test
 npm run build
 ```
 
 `npm run test:integration` starts a disposable real PostgreSQL cluster under `.wordx-postgres`, applies committed migrations, runs the suite, stops PostgreSQL, and removes the cluster. Never point tests at an unknown, staging, or production database. Inspect generated migration SQL before applying it and use `prisma migrate deploy` in CI.
+
+Progression rebuilds default to dry-run. Use `npm run progression:rebuild -- --user=USER_ID --apply` only after reviewing the count-only report. Production additionally requires `WORDX_PROGRESSION_REBUILD_PRODUCTION=I_UNDERSTAND`. Rebuilds add missing trusted entries and achievements idempotently; they never delete reported orphan ledger rows.
 
 ## Content standards
 

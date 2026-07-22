@@ -4,9 +4,9 @@
 
 WordX is an original Turkish and English word puzzle built around concise clues, deterministic help, and bounded scoring. It does not copy the name, branding, presentation, sounds, scoring rules, question sequence, or complete flow of any television programme or commercial word game.
 
-## Phase 4A status
+## Phase 4B status
 
-Classic, Quick Rush, and Daily Challenge remain playable without an account. Optional email/password accounts use Better Auth and PostgreSQL to save verified completed games, enforce one signed-in Daily attempt per account/date/locale/challenge version, and provide private statistics and history across devices. Valid device-local Daily records can be imported only after explicit confirmation and remain marked as untrusted guest imports.
+Classic, Quick Rush, and Daily Challenge remain playable without an account. Signed-in players additionally receive private, server-derived XP, levels, achievements, recent XP history, versioned personal-data export, permanent password-confirmed deletion, and active-session controls. Valid device-local Daily records remain marked `GUEST_IMPORT` and never earn progression.
 
 ## Technology
 
@@ -40,6 +40,7 @@ npm run test:integration
 npm run test:browser
 npm run content:validate
 npm run prisma:validate
+npm run progression:rebuild -- --user=USER_ID --dry-run
 npm run build
 ```
 
@@ -50,10 +51,14 @@ npm run build
 - `/tr/play` and `/en/play` — mode selection for all playable modes
 - `/tr/daily` and `/en/daily` — localized Daily Challenge
 - `/tr/how-to-play` and `/en/how-to-play` — localized rules
+- `/tr/account` and `/en/account` — protected overview and history
+- `/tr/account/progress` and `/en/account/progress` — private XP and achievements
+- `/tr/account/security` and `/en/account/security` — active-session review and revocation
+- `/tr/account/privacy` and `/en/account/privacy` — export and permanent deletion
 
 ## Roadmap
 
-Account routes include localized sign-in, sign-up, private overview, and private filtered history pages under `/tr` and `/en`. No global leaderboard, public profile, email delivery, password-reset delivery, admin interface, multiplayer, or deployment is included. ADMIN is reserved for a later content-management phase. See [docs/roadmap.md](docs/roadmap.md).
+No global leaderboard, public profile, production email delivery, admin interface, multiplayer, monitoring, or deployment is included. Phase 4C remains operational hardening rather than public/social progression. See [docs/roadmap.md](docs/roadmap.md).
 
 ## License
 

@@ -10,6 +10,7 @@ function authSecret(): string {
 
 function createWordXAuth() {
   const secureCookies = process.env.NODE_ENV === "production" && process.env.WORDX_ALLOW_INSECURE_TEST_COOKIES !== "1";
+  const browserTest = process.env.NEXT_PUBLIC_WORDX_BROWSER_TEST === "1";
   return betterAuth({
       appName: "WordX",
       baseURL: process.env.BETTER_AUTH_URL ?? "http://127.0.0.1:3000",
@@ -33,8 +34,8 @@ function createWordXAuth() {
         window: 60,
         max: 60,
         customRules: {
-          "/sign-in/email": { window: 60, max: 5 },
-          "/sign-up/email": { window: 60, max: 5 },
+          "/sign-in/email": { window: 60, max: browserTest ? 100 : 5 },
+          "/sign-up/email": { window: 60, max: browserTest ? 100 : 5 },
         },
       },
       advanced: {

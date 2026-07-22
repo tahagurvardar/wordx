@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { AccountService } from "@/application/account-service";
 import { AccountSettings } from "@/components/account-settings";
 import { GuestImportPanel } from "@/components/guest-import-panel";
+import { AccountNav } from "@/components/account-nav";
 import { getDictionary, isSupportedLocale } from "@/i18n/dictionaries";
 import { getPrisma } from "@/server/database";
 import { getServerSession } from "@/server/session";
@@ -25,7 +26,7 @@ export default async function AccountPage({ params }: { params: Promise<{ locale
   }
   catch { return <main className="shell inner-page account-page"><p role="alert">{copy.unavailable}</p></main>; }
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(overview.createdAt));
-  return <main className="shell inner-page account-page">
+  return <main className="shell inner-page account-page"><AccountNav locale={locale} copy={copy} />
     <header className="page-heading"><p className="eyebrow">{overview.email}</p><h1>{copy.overviewTitle}</h1><p>{copy.overviewIntro}</p><Link className="button button-secondary" href={`/${locale}/account/history`}>{copy.history}</Link></header>
     <section className="account-stats" aria-label={copy.overviewTitle}>
       <div><span>{copy.memberSince}</span><strong>{date}</strong></div><div><span>{copy.totalCompleted}</span><strong>{overview.totalCompleted}</strong></div>

@@ -43,9 +43,17 @@ Guest active Classic/Quick Rush snapshots stay in sessionStorage and guest Daily
 
 Account history and aggregate queries always include the authenticated owner. Prisma and Better Auth initialize lazily so account-storage failure produces controlled account/persistence errors without preventing guest landing or gameplay.
 
+## Phase 4B privacy and progression
+
+Protected privacy, security, and progress routes revalidate the Better Auth session on the server. Personal export queries only the session owner and omits accounts, password hashes, session tokens, verification values, cookies, secrets, and logs. Better Auth's supported server API performs password reauthentication. A narrow Prisma transaction then removes detached verification records and deletes the user; reviewed cascades remove sessions/accounts, game data, imports, ledger entries, and achievement unlocks. Authentication cookies are expired only after commit, so a failed transaction neither reports success nor partially signs the user out.
+
+`ProgressionLedgerEntry` is the XP source of truth. A unique `(userId, sourceType, sourceId)` constraint makes trusted completion processing idempotent and concurrency-safe. Classic and Quick Rush writes persist their server-reverified result and progression in one transaction. Official Daily uses the signed server play record in the same transaction. `GUEST_IMPORT`, Practice, local guest, incomplete, and foreign-owned records are rejected by the server-side source lookup.
+
+XP is integer-only and bounded: Classic `100 + 10 × correct` (maximum 200), Quick Rush `80 + 5 × correct` (maximum 180), and official Daily `120 + 12 × correct + 5 × ending streak`, with correct counts and streak capped at 5 and 7. Level `L` starts at `100 × L × (L−1) / 2` XP, begins at level 1, and caps at level 100. Typed achievement definitions are evaluated from trusted persisted aggregates. Reconciliation reports missing XP, missing achievements, and orphan ledger references; rebuild adds only missing data and is safe to repeat.
+
 ## Quality and security
 
-Strict TypeScript, ESLint, Vitest, Testing Library, Playwright, axe-core, Prisma validation, and production builds form the quality gates. Browser coverage exercises both modes and locales, controlled clocks, recovery, keyboard submission, 320px reflow, reduced motion, and serious automated accessibility checks. No credentials, authentication assumptions, server persistence, or external services exist in this phase.
+Strict TypeScript, ESLint, Vitest, Testing Library, Playwright, axe-core, Prisma validation, PostgreSQL integration, rebuild smoke checks, and production builds form the quality gates. No production email, monitoring, legal certification, or deployed infrastructure is claimed.
 # Phase 3 Daily boundaries
 
 Daily Challenge uses `WordContentRepository` and `DailyProgressRepository` ports. The running app reads the validated `daily-v1` pack through a server adapter and writes completed official progress through a versioned, bounded browser adapter. In-memory adapters keep domain tests independent of browser and database APIs. The Prisma models are a future persistence target only; no runtime route imports Prisma.

@@ -19,7 +19,7 @@ if (!databaseDir.startsWith(isolatedRoot + path.sep)) {
 const port = 55_432;
 const user = "wordx_test";
 const password = "wordx_test_only";
-const database = "wordx_phase4a_test";
+const database = "wordx_phase4b_test";
 
 async function binaries(): Promise<{ initdb: string; pg_ctl: string }> {
   const platform = process.platform;

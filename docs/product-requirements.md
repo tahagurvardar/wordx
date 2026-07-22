@@ -30,6 +30,9 @@ The interface must remain usable at 320 CSS pixels, reflow without horizontal sc
 - [x] Touch targets approximately 44×44 CSS pixels or larger
 - [x] Page and localized content language identified
 - [x] Errors explained in text and associated with the answer input
+- [x] Destructive account confirmation uses a keyboard-contained modal and restores focus on cancellation
+- [x] Password reauthentication errors are associated with the confirmation input
+- [x] Level progress exposes native progress semantics and achievement status is textual as well as visual
 
 Classic announces 10 seconds, 5 seconds, and expiry. Quick Rush announces 30 seconds, 10 seconds, 5 seconds, and expiry. Neither timer announces every visual tick. Escape cancels only pending Risk confirmation. Masked-answer status never exposes unresolved answers. Quick Rush announces correct and skipped answers during its controlled transition and moves focus to the final heading on completion.
 
@@ -44,3 +47,9 @@ A guest can complete and replay deterministic, keyboard-accessible Classic and Q
 ## Phase 4A account requirements
 
 Accounts are optional: all three modes remain guest-playable. Signed-in players receive private cross-device completed-game history, real aggregates, preferred locale, and PostgreSQL-authoritative Daily completion/streaks. Authentication is email/password without social providers, verification delivery, reset delivery, or public profiles. Guest Daily import requires explicit confirmation, preserves server attempts and local records, and remains labeled as untrusted. Account controls and filters must be keyboard accessible, localized, and responsive at 320px.
+
+## Phase 4B privacy and progression requirements
+
+The authenticated owner can download a versioned JSON export that excludes every password, credential, token, cookie, secret, and internal log. Permanent deletion requires a valid session, current-password reauthentication, explicit confirmation, and one deliberate final action; database cascades remove all owned authentication, gameplay, import, XP, and achievement data without retaining a hidden copy. Security shows only safe stored session metadata and supports owned-session, all-other-session, and current-session revocation.
+
+Progression is private, optional, and has no gameplay, access, ranking, or difficulty effect. XP and achievements derive only from server-verified authenticated Classic/Quick Rush completions and official Daily `SERVER_PLAY`; `GUEST_IMPORT`, Practice, local-only, incomplete, client-claimed, and foreign-owned sources are excluded. The ledger is authoritative and rebuildable. This phase does not claim GDPR certification or other legal certification.

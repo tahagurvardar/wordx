@@ -124,6 +124,7 @@ describe("PostgreSQL identity and progress", () => {
     const imported = await prisma.dailyAttempt.findFirstOrThrow({ where: { userId: user.id, date: new Date("2026-07-20T00:00:00.000Z") } });
     expect(imported.source).toBe("GUEST_IMPORT");
     expect((await repository.read("en")).completions).toHaveLength(2);
+    expect(await prisma.progressionLedgerEntry.count({ where: { userId: user.id, sourceType: "DAILY_CHALLENGE" } })).toBe(1);
   });
 
   it("stores verified Classic and Quick Rush completions idempotently for their owner", async () => {
@@ -136,6 +137,11 @@ describe("PostgreSQL identity and progress", () => {
     await Promise.all([service.saveQuickRush(user.id, quickInput), service.saveQuickRush(user.id, quickInput)]);
     expect(await prisma.classicGameResult.count({ where: { userId: user.id } })).toBe(1);
     expect(await prisma.quickRushGameResult.count({ where: { userId: user.id } })).toBe(1);
+    expect(await prisma.progressionLedgerEntry.count({ where: { userId: user.id } })).toBe(2);
+    const achievements = new Set((await prisma.achievementUnlock.findMany({ where: { userId: user.id }, select: { key: true } })).map((item) => item.key));
+    expect(achievements.has("FIRST_CLASSIC_COMPLETION")).toBe(true);
+    expect(achievements.has("FIRST_QUICK_RUSH_COMPLETION")).toBe(true);
+    expect(achievements.has("QUICK_RUSH_ALL_WORDS")).toBe(true);
     expect((await new AccountService(prisma).history(other.id, {})).items).toHaveLength(0);
   });
 });

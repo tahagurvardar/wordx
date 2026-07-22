@@ -18,7 +18,9 @@
     "content:validate": "tsx scripts/validate-content.ts",
     "prisma:validate": "prisma validate",
     "prisma:format:check": "prisma format --check",
-    "db:test:exec": "tsx scripts/with-test-postgres.ts"
+    "db:test:exec": "tsx scripts/with-test-postgres.ts",
+    "progression:rebuild": "tsx scripts/progression-rebuild.ts",
+    "progression:rebuild:test": "tsx scripts/progression-rebuild-smoke.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",

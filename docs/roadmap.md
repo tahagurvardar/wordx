@@ -1,8 +1,10 @@
 # Roadmap
 
-## Current Phase 4A result
+## Current Phase 4B result
 
-Completed locally: optional Better Auth accounts, PostgreSQL result persistence, cross-device Daily enforcement and streaks, personal statistics/history, preferred locale, and explicit guest Daily import. Phase 4B remains future work: privacy export/deletion, carefully scoped progression, production database operations, real email verification/reset delivery, and monitoring. Global leaderboards, public profiles, multiplayer, and admin content management are not part of 4A.
+Completed locally: versioned private export, permanent password-reauthenticated account deletion, safe active-session review/revocation, a traceable XP ledger, deterministic levels, ten private achievements, trusted-source processing, reconciliation, and dry-run/apply rebuild tooling. Guest play remains independent of PostgreSQL and guest imports earn no XP.
+
+Phase 4C remains future work: production database operations/backups, real verification and password-reset email delivery, retention/legal review, monitoring and incident runbooks. It does not imply global leaderboards, public profiles/achievements, social features, multiplayer, analytics, payments, or deployment.
 
 The older Phase 3 and Phase 4 descriptions below are retained as historical planning text; this current-result section is authoritative.
 
