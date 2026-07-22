@@ -1,0 +1,168 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Language {
+  TR
+  EN
+}
+
+enum GameMode {
+  CLASSIC
+  QUICK_RUSH
+  DAILY_CHALLENGE
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum PublicationStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SessionStatus {
+  ACTIVE
+  COMPLETED
+  ABANDONED
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
+
+model WordEntry {
+  id               String            @id @default(cuid())
+  language         Language
+  answerDisplay    String
+  answerNormalized String
+  clue              String
+  category          String
+  difficulty        Difficulty
+  publicationStatus PublicationStatus @default(DRAFT)
+  active             Boolean           @default(true)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+  rounds             GameRound[]
+  dailyChallenges    DailyChallenge[]
+  reports            ContentReport[]
+
+  @@unique([language, answerNormalized])
+  @@index([language, publicationStatus, active])
+  @@index([category, difficulty])
+}
+
+model GameSession {
+  id              String        @id @default(cuid())
+  language        Language
+  mode            GameMode
+  status          SessionStatus @default(ACTIVE)
+  seed            String
+  guestReference  String?
+  totalScore      Int           @default(0)
+  scoreBreakdown  Json?
+  startedAt       DateTime      @default(now())
+  endedAt         DateTime?
+  durationMs      Int?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  rounds          GameRound[]
+  dailyChallenge  DailyChallenge? @relation(fields: [dailyChallengeId], references: [id], onDelete: SetNull)
+  dailyChallengeId String?
+
+  @@index([mode, status, startedAt])
+  @@index([seed])
+}
+
+model GameRound {
+  id                     String      @id @default(cuid())
+  session                GameSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sessionId              String
+  word                   WordEntry   @relation(fields: [wordId], references: [id], onDelete: Restrict)
+  wordId                  String
+  roundNumber             Int
+  difficultyAtPlay        Difficulty
+  startedAt               DateTime
+  endedAt                 DateTime?
+  allottedMs              Int
+  remainingMs             Int?
+  revealedIndices         Int[]
+  freezeUsed              Boolean    @default(false)
+  riskAnswerUsed          Boolean    @default(false)
+  correct                 Boolean?
+  baseScore               Int        @default(0)
+  revealPenalty           Int        @default(0)
+  incorrectGuessPenalty   Int        @default(0)
+  timeBonus               Int        @default(0)
+  comboBonus              Int        @default(0)
+  riskMultiplierBasisPoints Int      @default(10000)
+  totalScore              Int        @default(0)
+  scoreBreakdown          Json?
+  attempts                GuessAttempt[]
+
+  @@unique([sessionId, roundNumber])
+  @@unique([sessionId, wordId])
+  @@index([wordId])
+}
+
+model GuessAttempt {
+  id              String    @id @default(cuid())
+  round           GameRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  roundId         String
+  guessDisplay    String
+  guessNormalized String?
+  valid           Boolean
+  correct         Boolean
+  riskAnswer      Boolean   @default(false)
+  penaltyPoints   Int       @default(0)
+  submittedAt     DateTime  @default(now())
+  elapsedMs       Int
+
+  @@index([roundId, submittedAt])
+}
+
+model DailyChallenge {
+  id         String        @id @default(cuid())
+  date       DateTime      @db.Date
+  language   Language
+  seed       String
+  status     PublicationStatus @default(DRAFT)
+  word       WordEntry     @relation(fields: [wordId], references: [id], onDelete: Restrict)
+  wordId     String
+  publishedAt DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  sessions   GameSession[]
+
+  @@unique([date, language])
+  @@index([status, date])
+}
+
+model ContentReport {
+  id          String       @id @default(cuid())
+  word        WordEntry    @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  wordId      String
+  language    Language
+  reasonCode  String
+  details     String?
+  status      ReportStatus @default(OPEN)
+  createdAt   DateTime     @default(now())
+  reviewedAt  DateTime?
+  resolution  String?
+
+  @@index([status, createdAt])
+  @@index([wordId])
+}

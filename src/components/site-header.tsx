@@ -1,0 +1,32 @@
+import Link from "next/link";
+import { BRAND } from "@/config/brand";
+import type { Dictionary } from "@/i18n/dictionaries";
+import type { SupportedLocale } from "@/domain/types";
+
+interface SiteHeaderProps {
+  locale: SupportedLocale;
+  dictionary: Dictionary;
+}
+
+export function SiteHeader({ locale, dictionary }: SiteHeaderProps) {
+  const alternateLocale = locale === "tr" ? "en" : "tr";
+
+  return (
+    <header className="site-header">
+      <div className="shell header-inner">
+        <Link className="wordmark" href={`/${locale}`} aria-label={`${BRAND.productName} · ${dictionary.navigation.home}`}>
+          <span aria-hidden="true" className="wordmark-mark">W</span>
+          <span>{BRAND.productName}</span>
+        </Link>
+        <nav aria-label={dictionary.navigation.primary} className="main-nav">
+          <Link href={`/${locale}/play`}>{dictionary.navigation.play}</Link>
+          <Link href={`/${locale}/how-to-play`}>{dictionary.navigation.howToPlay}</Link>
+          <Link className="language-link" href={`/${alternateLocale}`} hrefLang={alternateLocale}>
+            <span aria-hidden="true">文</span>
+            {dictionary.navigation.switchLanguage}
+          </Link>
+        </nav>
+      </div>
+    </header>
+  );
+}
