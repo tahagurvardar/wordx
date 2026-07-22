@@ -9,5 +9,5 @@ export default async function LocalizedPlayPage({
 }) {
   const { locale } = await params;
   if (!isSupportedLocale(locale)) notFound();
-  return <PlayPage dictionary={getDictionary(locale)} />;
+  return <PlayPage dictionary={getDictionary(locale)} locale={locale} />;
 }

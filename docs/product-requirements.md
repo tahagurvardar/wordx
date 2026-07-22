@@ -20,21 +20,23 @@ The interface must remain usable at 320 CSS pixels, reflow without horizontal sc
 
 ### Accessibility checklist
 
-- [ ] One descriptive `h1` per route and logical heading order
-- [ ] Every control reachable and operable by keyboard
-- [ ] Visible focus indicator with sufficient contrast
-- [ ] Accessible names for icon-only actions
-- [ ] Screen-reader status regions for timer, score, and result changes
-- [ ] Reduced-motion preference respected
-- [ ] Color contrast checked in dark and light modes
-- [ ] Touch targets approximately 44×44 CSS pixels or larger
-- [ ] Page and localized content language identified
-- [ ] Errors explained in text and associated with their inputs
+- [x] One descriptive `h1` per route/state and logical heading order
+- [x] Every Classic control reachable and operable by keyboard
+- [x] Visible focus indicator with sufficient contrast
+- [x] Accessible names for controls and progress
+- [x] Controlled screen-reader status regions for timer thresholds, score, combo, and results
+- [x] Reduced-motion preference respected
+- [x] Serious/critical automated accessibility scan passes in the tested flow
+- [x] Touch targets approximately 44×44 CSS pixels or larger
+- [x] Page and localized content language identified
+- [x] Errors explained in text and associated with the answer input
+
+The timer announces meaningful thresholds (10 seconds, 5 seconds, and expiry) rather than every visual tick. Escape cancels only pending Risk confirmation. Revealed-letter status reports a count without exposing the unresolved answer.
 
 ## MVP non-goals
 
 Authentication, accounts, progression, Daily Challenge, multiplayer, admin UI, payments, ads, analytics, Redis, WebSockets, external AI APIs, production deployment, and a database requirement at render time are excluded from the MVP foundation.
 
-## Success criteria
+## Phase 1 result and limitations
 
-Phase 0 succeeds when all six localized routes render responsively, core rules are pure and tested, both locales normalize correctly, fixtures validate without a database, Prisma describes future persistence, CI needs no secret, and lint, type-check, tests, schema validation, and production build pass. The playable MVP succeeds later when a guest can complete a keyboard-accessible Classic session with deterministic words and explain every score component.
+A guest can complete and replay a deterministic, keyboard-accessible Classic session in either locale and inspect every score component. Recovery is same-tab only and intentionally versioned. Quick Rush, database persistence, accounts, progression, Daily Challenge, admin tools, multiplayer, analytics, payments, and deployment remain outside Phase 1.

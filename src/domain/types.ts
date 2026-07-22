@@ -47,6 +47,7 @@ export interface GameConfig {
     timeBonusCap: number;
     comboStep: number;
     comboCap: number;
+    comboStreakCap: number;
     riskMultiplier: number;
   };
 }

@@ -35,3 +35,7 @@ jobs:
         run: npm test
       - name: Build production application
         run: npm run build
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Run browser tests
+        run: npm run test:browser

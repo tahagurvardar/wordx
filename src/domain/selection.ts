@@ -1,4 +1,4 @@
-import type { WordEntry } from "@/domain/types";
+import type { Difficulty, SupportedLocale, WordEntry } from "@/domain/types";
 
 function hashSeed(seed: string): number {
   let hash = 2_166_136_261;
@@ -46,6 +46,59 @@ export function selectWordsFromSeed(
   }
 
   return available.slice(0, Math.max(0, Math.floor(count)));
+}
+
+const CLASSIC_DIFFICULTY_CURVE: readonly Difficulty[] = [
+  "easy",
+  "medium",
+  "easy",
+  "medium",
+  "hard",
+  "medium",
+  "easy",
+  "hard",
+  "medium",
+  "hard",
+];
+
+export function selectClassicWordsFromSeed(
+  entries: readonly WordEntry[],
+  locale: SupportedLocale,
+  seed: string,
+): WordEntry[] {
+  const localized = removeDuplicateAnswers(entries).filter(
+    (entry) => entry.active && entry.language === locale,
+  );
+  const byDifficulty = new Map<Difficulty, WordEntry[]>();
+
+  for (const difficulty of ["easy", "medium", "hard"] as const) {
+    byDifficulty.set(
+      difficulty,
+      selectWordsFromSeed(
+        localized.filter((entry) => entry.difficulty === difficulty),
+        localized.length,
+        `${seed}:${locale}:${difficulty}`,
+      ),
+    );
+  }
+
+  const selected = CLASSIC_DIFFICULTY_CURVE.map((difficulty) =>
+    byDifficulty.get(difficulty)?.shift(),
+  ).filter((entry): entry is WordEntry => entry !== undefined);
+
+  if (selected.length < CLASSIC_DIFFICULTY_CURVE.length) {
+    const used = new Set(selected.map((entry) => entry.id));
+    selected.push(
+      ...selectWordsFromSeed(
+        localized,
+        CLASSIC_DIFFICULTY_CURVE.length - selected.length,
+        `${seed}:${locale}:remainder`,
+        used,
+      ),
+    );
+  }
+
+  return selected.slice(0, CLASSIC_DIFFICULTY_CURVE.length);
 }
 
 export function selectDeterministicReveal(
