@@ -31,6 +31,7 @@ import { QuickRushGame } from "@/components/quick-rush-game";
 
 const STORAGE_PREFIX = "wordx:classic:v1";
 const subscribeToSessionStorage = () => () => undefined;
+type PersistenceStatus = "idle" | "saving" | "saved" | "guest" | "failed";
 
 function formatMessage(template: string, values: Record<string, string | number>): string {
   return Object.entries(values).reduce(
@@ -46,7 +47,7 @@ function createSeed(): string {
 }
 
 function configuredRoundSeconds(): number {
-  if (process.env.NODE_ENV === "production") return GAME_CONFIG.classic.roundSeconds;
+  if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_WORDX_BROWSER_TEST !== "1") return GAME_CONFIG.classic.roundSeconds;
   const configured = Number(process.env.NEXT_PUBLIC_WORDX_TEST_ROUND_SECONDS);
   return Number.isInteger(configured) && configured > 0 && configured <= 600
     ? configured
@@ -96,6 +97,8 @@ export function ClassicGame({
   const [riskConfirmation, setRiskConfirmation] = useState(false);
   const [showQuickRush, setShowQuickRush] = useState(false);
   const [ignoreStoredSession, setIgnoreStoredSession] = useState(false);
+  const [persistenceStatus, setPersistenceStatus] = useState<PersistenceStatus>("idle");
+  const persistedSnapshotRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const initialSeedRef = useRef<string | null>(null);
   const storageKey = `${STORAGE_PREFIX}:${locale}`;
@@ -132,6 +135,25 @@ export function ClassicGame({
   useEffect(() => {
     const serialized = serializeClassicSnapshot(state);
     if (serialized) sessionStorage.setItem(storageKey, serialized);
+  }, [state, storageKey]);
+
+  useEffect(() => {
+    if (state.phase !== "completed") return;
+    const snapshot = serializeClassicSnapshot(state);
+    if (!snapshot || persistedSnapshotRef.current === snapshot) return;
+    persistedSnapshotRef.current = snapshot;
+    const completionKey = `${storageKey}:completion-id`;
+    const idempotencyKey = sessionStorage.getItem(completionKey) ?? crypto.randomUUID();
+    sessionStorage.setItem(completionKey, idempotencyKey);
+    setPersistenceStatus("saving");
+    void (async () => {
+      try {
+        const sessionResponse = await fetch("/api/auth/get-session", { cache: "no-store" });
+        if (!await sessionResponse.json()) { setPersistenceStatus("guest"); return; }
+        const result = await fetch("/api/progress/classic", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idempotencyKey, snapshot }) });
+        setPersistenceStatus(result.ok ? "saved" : result.status === 401 ? "guest" : "failed");
+      } catch { setPersistenceStatus("failed"); }
+    })();
   }, [state, storageKey]);
 
   useEffect(() => {
@@ -173,6 +195,9 @@ export function ClassicGame({
     initialSeedRef.current = null;
     if (querySeed) window.history.replaceState(null, "", window.location.pathname);
     sessionStorage.removeItem(storageKey);
+    sessionStorage.setItem(`${storageKey}:completion-id`, crypto.randomUUID());
+    persistedSnapshotRef.current = null;
+    setPersistenceStatus("idle");
     setIgnoreStoredSession(true);
     setGuess("");
     setRiskConfirmation(false);
@@ -281,6 +306,7 @@ export function ClassicGame({
         state={state}
         dictionary={dictionary}
         locale={locale}
+        persistenceStatus={persistenceStatus}
         onNew={() => startGame()}
         onReplay={() => startGame(state.seed)}
         onReturn={() => { sessionStorage.removeItem(storageKey); setIgnoreStoredSession(true); dispatch({ type: "RETURN_TO_MODES" }); }}
@@ -442,6 +468,7 @@ function ClassicSummary({
   state,
   dictionary,
   locale,
+  persistenceStatus,
   onNew,
   onReplay,
   onReturn,
@@ -449,6 +476,7 @@ function ClassicSummary({
   state: ClassicSessionState;
   dictionary: Dictionary;
   locale: SupportedLocale;
+  persistenceStatus: PersistenceStatus;
   onNew: () => void;
   onReplay: () => void;
   onReturn: () => void;
@@ -473,6 +501,7 @@ function ClassicSummary({
         <p className="eyebrow"><span aria-hidden="true" />{dictionary.landing.modes.classic.name}</p>
         <h1>{dictionary.classic.summaryTitle}</h1>
         <p>{dictionary.classic.summaryIntro}</p>
+        <p className="persistence-status" role="status">{persistenceStatus === "saved" ? dictionary.account.progressSaved : persistenceStatus === "guest" ? dictionary.account.deviceLocal : persistenceStatus === "failed" ? dictionary.account.savingFailed : persistenceStatus === "saving" ? dictionary.account.crossDevice : ""}</p>
         <div className="summary-score"><span>{dictionary.classic.score}</span><strong>{number.format(stats.totalScore)}</strong></div>
       </header>
       <section className="summary-grid" aria-label={dictionary.classic.summaryTitle}>

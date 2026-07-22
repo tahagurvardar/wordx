@@ -8,6 +8,10 @@ export interface Dictionary {
     play: string;
     howToPlay: string;
     switchLanguage: string;
+    signIn: string;
+    createAccount: string;
+    account: string;
+    signOut: string;
   };
   landing: {
     eyebrow: string;
@@ -172,6 +176,64 @@ export interface Dictionary {
     returnModes: string;
     playClassic: string;
   };
+  account: {
+    signInTitle: string;
+    signInIntro: string;
+    signUpTitle: string;
+    signUpIntro: string;
+    email: string;
+    password: string;
+    confirmPassword: string;
+    signIn: string;
+    createAccount: string;
+    accountCreated: string;
+    invalidCredentials: string;
+    validationError: string;
+    passwordMismatch: string;
+    passwordPolicy: string;
+    sessionExpired: string;
+    unavailable: string;
+    overviewTitle: string;
+    overviewIntro: string;
+    history: string;
+    settings: string;
+    memberSince: string;
+    totalCompleted: string;
+    classicPlayed: string;
+    quickRushPlayed: string;
+    dailyCompleted: string;
+    bestClassic: string;
+    bestQuickRush: string;
+    currentStreak: string;
+    bestStreak: string;
+    preferredLocale: string;
+    saveSettings: string;
+    progressSaved: string;
+    savingFailed: string;
+    deviceLocal: string;
+    crossDevice: string;
+    importTitle: string;
+    importBody: string;
+    importAction: string;
+    importCancel: string;
+    importCompleted: string;
+    imported: string;
+    alreadyExists: string;
+    rejected: string;
+    noGames: string;
+    allModes: string;
+    allLocales: string;
+    filter: string;
+    score: string;
+    completedAt: string;
+    nextPage: string;
+    previousPage: string;
+    classic: string;
+    quickRush: string;
+    daily: string;
+    englishLanguage: string;
+    turkishLanguage: string;
+  };
   rules: {
     eyebrow: string;
     title: string;
@@ -208,6 +270,10 @@ const en: Dictionary = {
     play: "Play",
     howToPlay: "How to play",
     switchLanguage: "Türkçe",
+    signIn: "Sign in",
+    createAccount: "Create account",
+    account: "Account",
+    signOut: "Sign out",
   },
   landing: {
     eyebrow: "An original bilingual word puzzle",
@@ -390,6 +456,26 @@ const en: Dictionary = {
     returnModes: "Return to mode selection",
     playClassic: "Play Classic",
   },
+  account: {
+    signInTitle: "Welcome back", signInIntro: "Sign in to keep completed games and Daily progress across devices.",
+    signUpTitle: "Create your account", signUpIntro: "Accounts are optional. Guest play remains available without registration.",
+    email: "Email", password: "Password", confirmPassword: "Confirm password", signIn: "Sign in", createAccount: "Create account",
+    accountCreated: "Account created.", invalidCredentials: "Email or password is incorrect.", validationError: "Check the highlighted fields.",
+    passwordMismatch: "Passwords do not match.", passwordPolicy: "Use 12–128 characters with uppercase, lowercase, and a number.",
+    sessionExpired: "Your session has expired. Please sign in again.", unavailable: "Account services are temporarily unavailable.",
+    overviewTitle: "Your account", overviewIntro: "Completed signed-in games are saved securely and available across devices.",
+    history: "Game history", settings: "Settings", memberSince: "Member since", totalCompleted: "Games completed",
+    classicPlayed: "Classic played", quickRushPlayed: "Quick Rush played", dailyCompleted: "Daily completed",
+    bestClassic: "Best Classic", bestQuickRush: "Best Quick Rush", currentStreak: "Current streak", bestStreak: "Best streak",
+    preferredLocale: "Preferred language", saveSettings: "Save settings", progressSaved: "Progress saved to your account.",
+    savingFailed: "The game finished, but account progress could not be saved.", deviceLocal: "Guest progress stays on this device.",
+    crossDevice: "Sign in before playing to save completed games across devices.", importTitle: "Import guest Daily progress",
+    importBody: "Review and explicitly import valid official Daily completions from this browser. Local records are retained.",
+    importAction: "Import progress", importCancel: "Not now", importCompleted: "Import complete", imported: "Imported",
+    alreadyExists: "Already saved", rejected: "Rejected", noGames: "No completed games match these filters.",
+    allModes: "All modes", allLocales: "All languages", filter: "Apply filters", score: "Score", completedAt: "Completed",
+    nextPage: "Next page", previousPage: "Previous page", classic: "Classic", quickRush: "Quick Rush", daily: "Daily Challenge", englishLanguage: "English", turkishLanguage: "Turkish",
+  },
   rules: {
     eyebrow: "How to play",
     title: "Clarity first. Speed second.",
@@ -424,7 +510,7 @@ const en: Dictionary = {
   footer: {
     disclaimer:
       "WordX is an original word game and is not affiliated with any television programme or commercial word-game brand.",
-    phase: "Phase 3 · Daily Challenge and content persistence boundaries",
+    phase: "Phase 4A · Optional accounts and persistent progress",
   },
 };
 
@@ -436,6 +522,10 @@ const tr: Dictionary = {
     play: "Oyna",
     howToPlay: "Nasıl oynanır",
     switchLanguage: "English",
+    signIn: "Giriş yap",
+    createAccount: "Hesap oluştur",
+    account: "Hesap",
+    signOut: "Çıkış yap",
   },
   landing: {
     eyebrow: "Özgün ve iki dilli bir kelime bulmacası",
@@ -618,6 +708,26 @@ const tr: Dictionary = {
     returnModes: "Mod seçimine dön",
     playClassic: "Classic oyna",
   },
+  account: {
+    signInTitle: "Tekrar hoş geldin", signInIntro: "Tamamlanan oyunları ve Günlük ilerlemeyi cihazlar arasında saklamak için giriş yap.",
+    signUpTitle: "Hesabını oluştur", signUpIntro: "Hesap isteğe bağlıdır. Kayıt olmadan misafir olarak oynamaya devam edebilirsin.",
+    email: "E-posta", password: "Parola", confirmPassword: "Parolayı doğrula", signIn: "Giriş yap", createAccount: "Hesap oluştur",
+    accountCreated: "Hesap oluşturuldu.", invalidCredentials: "E-posta veya parola yanlış.", validationError: "İşaretli alanları kontrol et.",
+    passwordMismatch: "Parolalar eşleşmiyor.", passwordPolicy: "Büyük harf, küçük harf ve sayı içeren 12–128 karakter kullan.",
+    sessionExpired: "Oturumunun süresi doldu. Yeniden giriş yap.", unavailable: "Hesap hizmetleri geçici olarak kullanılamıyor.",
+    overviewTitle: "Hesabın", overviewIntro: "Giriş yaptıktan sonra tamamlanan oyunlar güvenle saklanır ve cihazlar arasında kullanılabilir.",
+    history: "Oyun geçmişi", settings: "Ayarlar", memberSince: "Üyelik tarihi", totalCompleted: "Tamamlanan oyun",
+    classicPlayed: "Classic oyunu", quickRushPlayed: "Hızlı Seri oyunu", dailyCompleted: "Günlük görev",
+    bestClassic: "En iyi Classic", bestQuickRush: "En iyi Hızlı Seri", currentStreak: "Güncel seri", bestStreak: "En iyi seri",
+    preferredLocale: "Tercih edilen dil", saveSettings: "Ayarları kaydet", progressSaved: "İlerleme hesabına kaydedildi.",
+    savingFailed: "Oyun tamamlandı ancak hesap ilerlemesi kaydedilemedi.", deviceLocal: "Misafir ilerlemesi bu cihazda kalır.",
+    crossDevice: "Tamamlanan oyunları cihazlar arasında saklamak için oynamadan önce giriş yap.", importTitle: "Misafir Günlük ilerlemesini içe aktar",
+    importBody: "Bu tarayıcıdaki geçerli resmî Günlük tamamlamalarını inceleyip açıkça içe aktar. Yerel kayıtlar korunur.",
+    importAction: "İlerlemeyi içe aktar", importCancel: "Şimdi değil", importCompleted: "İçe aktarma tamamlandı", imported: "Aktarıldı",
+    alreadyExists: "Zaten kayıtlı", rejected: "Reddedildi", noGames: "Bu filtrelere uyan tamamlanmış oyun yok.",
+    allModes: "Tüm modlar", allLocales: "Tüm diller", filter: "Filtreleri uygula", score: "Puan", completedAt: "Tamamlandı",
+    nextPage: "Sonraki sayfa", previousPage: "Önceki sayfa", classic: "Classic", quickRush: "Hızlı Seri", daily: "Günlük Görev", englishLanguage: "İngilizce", turkishLanguage: "Türkçe",
+  },
   rules: {
     eyebrow: "Nasıl oynanır",
     title: "Önce doğru düşün. Sonra hızlan.",
@@ -652,7 +762,7 @@ const tr: Dictionary = {
   footer: {
     disclaimer:
       "WordX özgün bir kelime oyunudur; herhangi bir televizyon programı veya ticari kelime oyunu markasıyla bağlantılı değildir.",
-    phase: "Faz 3 · Günlük Görev ve içerik kalıcılığı sınırları",
+    phase: "Faz 4A · İsteğe bağlı hesaplar ve kalıcı ilerleme",
   },
 };
 

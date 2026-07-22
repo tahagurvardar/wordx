@@ -40,7 +40,7 @@ MVP answers are single words. Surrounding whitespace is ignored; internal spaces
 
 ## Current availability
 
-Classic and Quick Rush are playable in Phase 2. Server persistence, accounts, Daily Challenge, and progression are not implemented.
+Classic and Quick Rush are playable for guests and signed-in players. A signed-in completed session is checked against its seeded word sequence and recomputed scoring inputs before persistence; interrupted sessions never enter history. Replaying a seed becomes a new result only after a genuinely new completion.
 # Daily Challenge
 
 - The server selects the same five words for each locale and UTC date.
@@ -48,5 +48,7 @@ Classic and Quick Rush are playable in Phase 2. Server persistence, accounts, Da
 - One Reveal is available across the entire five-round challenge.
 - Wrong valid guesses keep the round active and reduce the available score through the normal incorrect-guess penalty.
 - Correct rounds use the shared base, time, and combo scoring rules. Daily has no Freeze, Risk Answer, or Skip.
-- A browser records at most one official completion per locale/day on a best-effort local basis. Practice becomes available afterward and never changes official history or streaks.
+- A guest browser records at most one official completion per locale/day on a best-effort local basis. A signed-in account is constrained to one official completion per UTC date, locale, and challenge version across devices. Practice never changes official history or streaks.
 - Answers appear only after a round resolves. Refreshing restores a valid same-day signed session.
+
+Explicitly imported guest Daily results are marked `GUEST_IMPORT`; they support private history but are not tamper-proof. Existing server records always win a conflict.

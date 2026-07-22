@@ -20,7 +20,8 @@ mode-specific sessionStorage snapshots · Prisma schema (future boundary)
 - `src/config`: rename-safe brand values and numeric game configuration.
 - `src/domain`: pure types, normalization, mode-specific scoring, seeded selection, duplicate prevention, deterministic reveal, Classic and Quick Rush transitions, snapshot validation, and summary statistics.
 - `src/content`: Zod schema and an in-memory typed development fixture.
-- `prisma`: PostgreSQL-compatible future persistence model. No client is initialized in Phase 0.
+- `src/application`, `src/adapters`, and `src/server`: result verification, user-scoped persistence, account queries, and lazy database/authentication initialization.
+- `prisma`: Better Auth identity tables, user-owned result tables, constraints, indexes, and committed PostgreSQL migration history.
 
 ## Rendering and data
 
@@ -31,6 +32,16 @@ Classic and Quick Rush have dedicated reducers with shared domain primitives rat
 Classic rounds and the full Quick Rush session use absolute deadlines. Display ticks only trigger recalculation; they are not the source of truth. Classic Freeze adds exactly five seconds to its round deadline. Quick Rush wrong answers subtract two seconds and Skip subtracts one second from the shared deadline. Background-tab visibility changes trigger immediate reconciliation in both modes.
 
 Phase 2 reads validated fixtures in memory and performs no network or database access. Separate versioned Zod schemas and storage keys prevent Classic and Quick Rush snapshots from being confused. Snapshots contain stable IDs, timing authority, mechanic state, and results—not form input or duplicated authored answers. Expired Quick Rush snapshots complete as timed out; exhausted pools restore as completed. A later repository layer can map Prisma records to domain types without importing Prisma into pure game logic.
+
+## Phase 4A identity and trust boundaries
+
+This section supersedes the historical Phase 0–3 persistence descriptions above and below: PostgreSQL and Prisma are now active only for optional account features, while pure gameplay domain modules remain database-independent.
+
+Better Auth owns password hashing, secure session cookies, CSRF/origin checks, sign-out revocation, and database rate limits. Every protected handler derives the user ID from a server-validated session; public input cannot select roles or ownership. New users are always USER, while ADMIN is reserved for later content management.
+
+Guest active Classic/Quick Rush snapshots stay in sessionStorage and guest Daily completions stay in validated localStorage. Signed-in completed Classic and Quick Rush snapshots are reconstructed from stable fixture IDs and scores are recomputed before an idempotent PostgreSQL write. Daily uses its signed server session and a database unique key over user, UTC date, locale, and challenge version. Explicit guest Daily imports never overwrite server attempts and are marked `GUEST_IMPORT`.
+
+Account history and aggregate queries always include the authenticated owner. Prisma and Better Auth initialize lazily so account-storage failure produces controlled account/persistence errors without preventing guest landing or gameplay.
 
 ## Quality and security
 

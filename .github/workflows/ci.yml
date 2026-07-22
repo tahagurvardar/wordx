@@ -14,7 +14,25 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     env:
-      DATABASE_URL: postgresql://wordx:wordx@localhost:5432/wordx?schema=public
+      DATABASE_URL: postgresql://wordx_test:wordx_test_only@localhost:5432/wordx_test?schema=public
+      WORDX_TEST_DATABASE_URL: postgresql://wordx_test:wordx_test_only@localhost:5432/wordx_test?schema=public
+      BETTER_AUTH_SECRET: wordx-ci-auth-secret-at-least-thirty-two-characters
+      BETTER_AUTH_URL: http://127.0.0.1:3100
+      WORDX_SESSION_SECRET: wordx-ci-daily-secret-at-least-thirty-two-characters
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: wordx_test
+          POSTGRES_PASSWORD: wordx_test_only
+          POSTGRES_DB: wordx_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U wordx_test -d wordx_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -27,6 +45,10 @@ jobs:
         run: npm ci
       - name: Validate Prisma schema
         run: npx prisma validate
+      - name: Check Prisma formatting
+        run: npm run prisma:format:check
+      - name: Apply database migrations
+        run: npx prisma migrate deploy
       - name: Validate Daily content pack
         run: npm run content:validate
       - name: Lint
@@ -35,6 +57,8 @@ jobs:
         run: npm run typecheck
       - name: Run unit and component tests
         run: npm test
+      - name: Run PostgreSQL integration tests
+        run: npm run test:integration:direct
       - name: Build production application
         run: npm run build
       - name: Install Playwright browser

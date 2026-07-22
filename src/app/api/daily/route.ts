@@ -2,10 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { ContentPackWordRepository } from "@/adapters/content-pack-word-repository";
+import { PrismaDailyProgressRepository } from "@/adapters/prisma-daily-progress-repository";
 import { GAME_CONFIG } from "@/config/game";
 import { DailyService, DailyServiceError } from "@/server/daily/daily-service";
 import { signDailySession, verifyDailySession, type DailySession } from "@/server/daily/session-signing";
 import type { SupportedLocale } from "@/domain/types";
+import { utcDateKey } from "@/domain/daily-selection";
+import { getPrisma } from "@/server/database";
+import { getServerSession } from "@/server/session";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -33,8 +37,38 @@ async function currentSession(locale: SupportedLocale): Promise<DailySession | n
   return token ? verifyDailySession(token) : null;
 }
 
-async function response(locale: SupportedLocale, result: Awaited<ReturnType<DailyService["resume"]>>) {
-  const next = NextResponse.json({ state: result.state });
+async function optionalUserId(request: NextRequest): Promise<string | null> {
+  try { return (await getServerSession(request.headers))?.user.id ?? null; }
+  catch (error) {
+    console.error("Optional account session unavailable", { kind: error instanceof Error ? error.name : "unknown" });
+    return null;
+  }
+}
+
+function requestDate(request: NextRequest) {
+  const testClockEnabled = process.env.NODE_ENV !== "production" && process.env.WORDX_ENABLE_TEST_CLOCK === "1";
+  const testNow = testClockEnabled ? request.headers.get("x-wordx-test-now") : null;
+  return testNow ? new Date(testNow) : new Date();
+}
+
+async function response(locale: SupportedLocale, result: Awaited<ReturnType<DailyService["resume"]>>, userId: string | null) {
+  let persistence: "guest" | "saved" | "failed" = userId ? "saved" : "guest";
+  let progress = null;
+  if (userId && result.state.mode === "official" && result.state.completion) {
+    try { await new PrismaDailyProgressRepository(getPrisma(), userId).save(result.state.completion); }
+    catch (error) {
+      persistence = "failed";
+      console.error("Daily persistence failed", { kind: error instanceof Error ? error.name : "unknown" });
+    }
+  }
+  if (userId && persistence !== "failed") {
+    try { progress = await new PrismaDailyProgressRepository(getPrisma(), userId).read(locale); }
+    catch (error) {
+      persistence = "failed";
+      console.error("Daily progress read failed", { kind: error instanceof Error ? error.name : "unknown" });
+    }
+  }
+  const next = NextResponse.json({ state: result.state, persistence, progress });
   next.cookies.set(cookieName(locale), signDailySession(result.session), {
     httpOnly: true,
     sameSite: "lax",
@@ -50,9 +84,16 @@ export async function GET(request: NextRequest) {
   const locale = localeValue === "tr" || localeValue === "en" ? localeValue : null;
   if (!locale) return NextResponse.json({ error: "INVALID_LOCALE" }, { status: 400 });
   try {
+    const userId = await optionalUserId(request);
     const session = await currentSession(locale);
-    if (!session) return NextResponse.json({ state: null });
-    return response(locale, await service(request).resume(session));
+    if (!session) {
+      const repository = userId ? new PrismaDailyProgressRepository(getPrisma(), userId) : null;
+      const [officialComplete, progress] = repository
+        ? await Promise.all([repository.hasOfficialCompletion(locale, utcDateKey(requestDate(request))), repository.read(locale)])
+        : [false, null];
+      return NextResponse.json({ state: null, officialComplete, progress, persistence: userId ? "saved" : "guest" });
+    }
+    return response(locale, await service(request).resume(session), userId);
   } catch (error) {
     const status = error instanceof DailyServiceError && error.code === "SESSION_EXPIRED" ? 409 : 400;
     return NextResponse.json({ error: error instanceof DailyServiceError ? error.code : "DAILY_UNAVAILABLE" }, { status });
@@ -64,6 +105,11 @@ export async function POST(request: NextRequest) {
     const body = requestSchema.parse(await request.json());
     const daily = service(request);
     const session = await currentSession(body.locale);
+    const userId = await optionalUserId(request);
+    if (body.operation === "start" && body.mode === "official" && userId &&
+        await new PrismaDailyProgressRepository(getPrisma(), userId).hasOfficialCompletion(body.locale, utcDateKey(requestDate(request)))) {
+      return NextResponse.json({ error: "OFFICIAL_COMPLETE" }, { status: 409 });
+    }
     const result = body.operation === "start"
       ? await daily.start(body.locale, body.mode, session)
       : body.operation === "submit"
@@ -73,7 +119,7 @@ export async function POST(request: NextRequest) {
           : body.operation === "expire"
             ? await daily.expire(required(session))
             : await daily.advance(required(session));
-    return response(body.locale, result);
+    return response(body.locale, result, userId);
   } catch (error) {
     if (error instanceof z.ZodError) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
     if (error instanceof DailyServiceError) return NextResponse.json({ error: error.code }, { status: error.code === "SESSION_EXPIRED" ? 409 : 400 });

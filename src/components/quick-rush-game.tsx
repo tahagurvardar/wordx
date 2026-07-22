@@ -28,6 +28,7 @@ import type { Dictionary } from "@/i18n/dictionaries";
 
 const STORAGE_PREFIX = "wordx:quick-rush:v1";
 const subscribeToSessionStorage = () => () => undefined;
+type PersistenceStatus = "idle" | "saving" | "saved" | "guest" | "failed";
 
 function formatMessage(template: string, values: Record<string, string | number>): string {
   return Object.entries(values).reduce(
@@ -43,7 +44,7 @@ function createSeed(): string {
 }
 
 function configuredSessionSeconds(): number {
-  if (process.env.NODE_ENV === "production") return GAME_CONFIG.quickRush.sessionSeconds;
+  if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_WORDX_BROWSER_TEST !== "1") return GAME_CONFIG.quickRush.sessionSeconds;
   const configured = Number(process.env.NEXT_PUBLIC_WORDX_TEST_QUICK_SECONDS);
   return Number.isInteger(configured) && configured > 0 && configured <= 600
     ? configured
@@ -55,7 +56,7 @@ function configuredTransitionMilliseconds(): number {
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
   ) return 0;
-  if (process.env.NODE_ENV === "production") return GAME_CONFIG.quickRush.transitionMilliseconds;
+  if (process.env.NODE_ENV === "production" && process.env.NEXT_PUBLIC_WORDX_BROWSER_TEST !== "1") return GAME_CONFIG.quickRush.transitionMilliseconds;
   const configured = Number(process.env.NEXT_PUBLIC_WORDX_TEST_TRANSITION_MS);
   return Number.isInteger(configured) && configured >= 0 && configured <= 10_000
     ? configured
@@ -112,6 +113,8 @@ export function QuickRushGame({
   );
   const [guess, setGuess] = useState("");
   const [ignoreStoredSession, setIgnoreStoredSession] = useState(false);
+  const [persistenceStatus, setPersistenceStatus] = useState<PersistenceStatus>("idle");
+  const persistedSnapshotRef = useRef<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const summaryRef = useRef<HTMLHeadingElement>(null);
   const initialSeedRef = useRef<string | null>(null);
@@ -160,6 +163,25 @@ export function QuickRushGame({
   }, [state, storageKey]);
 
   useEffect(() => {
+    if (state.phase !== "completed") return;
+    const snapshot = serializeQuickRushSnapshot(state);
+    if (!snapshot || persistedSnapshotRef.current === snapshot) return;
+    persistedSnapshotRef.current = snapshot;
+    const completionKey = `${storageKey}:completion-id`;
+    const idempotencyKey = sessionStorage.getItem(completionKey) ?? crypto.randomUUID();
+    sessionStorage.setItem(completionKey, idempotencyKey);
+    setPersistenceStatus("saving");
+    void (async () => {
+      try {
+        const sessionResponse = await fetch("/api/auth/get-session", { cache: "no-store" });
+        if (!await sessionResponse.json()) { setPersistenceStatus("guest"); return; }
+        const result = await fetch("/api/progress/quick-rush", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ idempotencyKey, snapshot }) });
+        setPersistenceStatus(result.ok ? "saved" : result.status === 401 ? "guest" : "failed");
+      } catch { setPersistenceStatus("failed"); }
+    })();
+  }, [state, storageKey]);
+
+  useEffect(() => {
     if (state.phase !== "active" && state.phase !== "transitioning") return;
     let timerId: ReturnType<typeof setTimeout> | null = null;
     const tick = () => {
@@ -188,6 +210,9 @@ export function QuickRushGame({
     initialSeedRef.current = null;
     if (querySeed) window.history.replaceState(null, "", window.location.pathname);
     sessionStorage.removeItem(storageKey);
+    sessionStorage.setItem(`${storageKey}:completion-id`, crypto.randomUUID());
+    persistedSnapshotRef.current = null;
+    setPersistenceStatus("idle");
     setIgnoreStoredSession(true);
     setGuess("");
     dispatch({
@@ -269,6 +294,7 @@ export function QuickRushGame({
         state={state}
         dictionary={dictionary}
         locale={locale}
+        persistenceStatus={persistenceStatus}
         headingRef={summaryRef}
         onNew={() => startGame()}
         onReplay={() => startGame(state.seed)}
@@ -358,6 +384,7 @@ function QuickRushSummary({
   state,
   dictionary,
   locale,
+  persistenceStatus,
   headingRef,
   onNew,
   onReplay,
@@ -367,6 +394,7 @@ function QuickRushSummary({
   state: QuickRushState;
   dictionary: Dictionary;
   locale: SupportedLocale;
+  persistenceStatus: PersistenceStatus;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onNew: () => void;
   onReplay: () => void;
@@ -399,6 +427,7 @@ function QuickRushSummary({
         <p className="eyebrow"><span aria-hidden="true" />{dictionary.landing.modes.quickRush.name}</p>
         <h1 ref={headingRef} tabIndex={-1}>{dictionary.quickRush.summaryTitle}</h1>
         <p>{dictionary.quickRush.summaryIntro}</p>
+        <p className="persistence-status" role="status">{persistenceStatus === "saved" ? dictionary.account.progressSaved : persistenceStatus === "guest" ? dictionary.account.deviceLocal : persistenceStatus === "failed" ? dictionary.account.savingFailed : persistenceStatus === "saving" ? dictionary.account.crossDevice : ""}</p>
         <div className="summary-score"><span>{dictionary.quickRush.score}</span><strong>{number.format(stats.totalScore)}</strong></div>
       </header>
       <section className="summary-grid" aria-label={dictionary.quickRush.summaryTitle}>

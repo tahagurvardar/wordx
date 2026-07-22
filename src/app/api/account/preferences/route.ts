@@ -1,0 +1,19 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { getPrisma } from "@/server/database";
+import { getServerSession } from "@/server/session";
+
+const inputSchema = z.object({ preferredLocale: z.enum(["tr", "en"]) }).strict();
+
+export async function POST(request: Request) {
+  try {
+    const session = await getServerSession(request.headers);
+    if (!session) return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });
+    const input = inputSchema.parse(await request.json());
+    await getPrisma().user.update({ where: { id: session.user.id }, data: { preferredLocale: input.preferredLocale === "tr" ? "TR" : "EN" } });
+    return NextResponse.json({ saved: true });
+  } catch (error) {
+    if (error instanceof z.ZodError || error instanceof SyntaxError) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
+    return NextResponse.json({ error: "PERSISTENCE_UNAVAILABLE" }, { status: 503 });
+  }
+}
