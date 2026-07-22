@@ -2,6 +2,9 @@
   "name": "wordx",
   "version": "0.0.0",
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "postinstall": "prisma generate",
     "dev": "next dev",
@@ -20,7 +23,15 @@
     "prisma:format:check": "prisma format --check",
     "db:test:exec": "tsx scripts/with-test-postgres.ts",
     "progression:rebuild": "tsx scripts/progression-rebuild.ts",
-    "progression:rebuild:test": "tsx scripts/progression-rebuild-smoke.ts"
+    "progression:rebuild:test": "tsx scripts/progression-rebuild-smoke.ts",
+    "env:validate": "tsx scripts/validate-environment.ts",
+    "migration:preflight": "tsx scripts/migration-preflight.ts",
+    "secret:scan": "tsx scripts/secret-scan.ts",
+    "artifacts:check": "tsx scripts/generated-artifact-check.ts",
+    "smoke:check": "tsx scripts/smoke-check.ts",
+    "restore:drill": "tsx scripts/restore-drill.ts",
+    "test:migration-upgrade": "tsx scripts/with-test-postgres.ts --without-migrations npx tsx scripts/migration-upgrade-test.ts",
+    "release:check": "tsx scripts/release-check.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
@@ -28,6 +39,7 @@
     "next": "16.2.11",
     "react": "19.2.4",
     "react-dom": "19.2.4",
+    "resend": "6.18.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {

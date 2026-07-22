@@ -4,7 +4,9 @@ import path from "node:path";
 import process from "node:process";
 import { Client } from "pg";
 
-const args = process.argv.slice(2);
+const rawArgs = process.argv.slice(2);
+const skipAutomaticMigrations = rawArgs[0] === "--without-migrations";
+const args = skipAutomaticMigrations ? rawArgs.slice(1) : rawArgs;
 if (args.length === 0) throw new Error("Pass a command to run against isolated PostgreSQL.");
 
 const workspaceDir = process.cwd();
@@ -104,8 +106,12 @@ async function main() {
       BETTER_AUTH_SECRET: "wordx-test-auth-secret-at-least-thirty-two-characters",
       BETTER_AUTH_URL: "http://127.0.0.1:3100",
       WORDX_SESSION_SECRET: "wordx-test-daily-secret-at-least-thirty-two-characters",
+      WORDX_ENVIRONMENT: "test",
+      WORDX_EMAIL_ADAPTER: "capture",
+      WORDX_PUBLIC_URL: "http://127.0.0.1:3100",
+      CRON_SECRET: "wordx-test-cron-secret-at-least-thirty-two-characters",
     };
-    await required("npx", ["prisma", "migrate", "deploy"], testEnvironment);
+    if (!skipAutomaticMigrations) await required("npx", ["prisma", "migrate", "deploy"], testEnvironment);
     const code = await run(args[0], args.slice(1), testEnvironment);
     if (code !== 0) process.exitCode = code;
   } finally {

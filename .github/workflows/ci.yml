@@ -19,6 +19,14 @@ jobs:
       BETTER_AUTH_SECRET: wordx-ci-auth-secret-at-least-thirty-two-characters
       BETTER_AUTH_URL: http://127.0.0.1:3100
       WORDX_SESSION_SECRET: wordx-ci-daily-secret-at-least-thirty-two-characters
+      WORDX_ENVIRONMENT: test
+      WORDX_EMAIL_ADAPTER: capture
+      WORDX_PUBLIC_URL: http://127.0.0.1:3100
+      RESEND_API_KEY: test-only-not-used
+      WORDX_EMAIL_FROM: test@example.invalid
+      WORDX_EMAIL_REPLY_TO: test@example.invalid
+      RESEND_WEBHOOK_SECRET: whsec_test_only_not_used
+      CRON_SECRET: wordx-ci-cron-secret-at-least-thirty-two-characters
     services:
       postgres:
         image: postgres:16-alpine
@@ -43,6 +51,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Validate environment template
+        run: npm run env:validate
       - name: Validate Prisma schema
         run: npx prisma validate
       - name: Check Prisma formatting
@@ -59,6 +69,8 @@ jobs:
         run: npm test
       - name: Run PostgreSQL integration tests
         run: npm run test:integration:direct
+      - name: Validate Phase 4B to Phase 4C migration
+        run: npm run test:migration-upgrade
       - name: Run progression rebuild dry-run
         run: npm run progression:rebuild:test
       - name: Build production application
@@ -67,3 +79,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run browser tests
         run: npm run test:browser
+      - name: Scan repository for secrets
+        run: npm run secret:scan
+      - name: Run CI-safe release check
+        run: npm run release:check

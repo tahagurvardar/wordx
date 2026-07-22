@@ -33,7 +33,7 @@ export class AccountService {
 
   async overview(userId: string) {
     const [user, classic, quick, daily] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, createdAt: true, preferredLocale: true } }),
+      this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, emailVerified: true, createdAt: true, preferredLocale: true } }),
       this.prisma.classicGameResult.aggregate({ where: { userId }, _count: true, _max: { score: true } }),
       this.prisma.quickRushGameResult.aggregate({ where: { userId }, _count: true, _max: { score: true } }),
       this.prisma.dailyAttempt.findMany({ where: { userId }, orderBy: { date: "asc" }, select: { date: true, language: true } }),
@@ -43,6 +43,7 @@ export class AccountService {
     const en = streak("EN");
     return {
       email: user.email,
+      emailVerified: user.emailVerified,
       createdAt: user.createdAt.toISOString(),
       preferredLocale: user.preferredLocale ? localeValue(user.preferredLocale) : null,
       totalCompleted: classic._count + quick._count + daily.length,

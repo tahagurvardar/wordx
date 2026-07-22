@@ -96,6 +96,7 @@ model User {
   dailyAttempts    DailyAttempt[]
   progression      ProgressionLedgerEntry[]
   achievements     AchievementUnlock[]
+  emailEvents      EmailDeliveryEvent[]
 
   @@index([createdAt])
 }
@@ -152,6 +153,24 @@ model RateLimit {
   key         String @unique
   count       Int
   lastRequest BigInt
+}
+
+model EmailDeliveryEvent {
+  id                       String   @id @default(cuid())
+  providerEventId          String   @unique
+  providerMessageId        String
+  eventType                String
+  purpose                  String?
+  userId                   String?
+  user                     User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  occurredAt               DateTime
+  receivedAt               DateTime @default(now())
+  sanitizedFailureCategory String?
+
+  @@index([providerMessageId])
+  @@index([eventType, occurredAt(sort: Desc)])
+  @@index([receivedAt])
+  @@index([userId, receivedAt(sort: Desc)])
 }
 
 model WordEntry {

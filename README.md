@@ -4,9 +4,11 @@
 
 WordX is an original Turkish and English word puzzle built around concise clues, deterministic help, and bounded scoring. It does not copy the name, branding, presentation, sounds, scoring rules, question sequence, or complete flow of any television programme or commercial word game.
 
-## Phase 4B status
+## Phase 4C status
 
 Classic, Quick Rush, and Daily Challenge remain playable without an account. Signed-in players additionally receive private, server-derived XP, levels, achievements, recent XP history, versioned personal-data export, permanent password-confirmed deletion, and active-session controls. Valid device-local Daily records remain marked `GUEST_IMPORT` and never earn progression.
+
+Phase 4C adds production-readiness boundaries without deploying: bilingual email verification and password reset through a Resend/capture adapter, signed delivery webhooks, health checks, privacy-safe logs and metrics, bounded maintenance/reconciliation jobs, migration/backup/incident runbooks, and `npm run release:check`. Unverified users may sign in, play, persist private results, export, and delete their account.
 
 ## Technology
 
@@ -29,6 +31,8 @@ npm run dev
 
 Guest landing and gameplay remain available if account storage is unavailable. Account features require PostgreSQL, applied migrations, `BETTER_AUTH_SECRET`, and `BETTER_AUTH_URL`.
 
+Local email defaults to capture. Future staging/production additionally requires explicit HTTPS URLs, Resend sender/key/webhook secret, and a cron secret from `.env.example`; no real provider is configured.
+
 ## Commands
 
 ```bash
@@ -42,6 +46,7 @@ npm run content:validate
 npm run prisma:validate
 npm run progression:rebuild -- --user=USER_ID --dry-run
 npm run build
+npm run release:check
 ```
 
 ## Routes
@@ -55,10 +60,11 @@ npm run build
 - `/tr/account/progress` and `/en/account/progress` — private XP and achievements
 - `/tr/account/security` and `/en/account/security` — active-session review and revocation
 - `/tr/account/privacy` and `/en/account/privacy` — export and permanent deletion
+- Localized forgot/reset/verification pages and `/api/health/live` plus `/api/health/ready`
 
 ## Roadmap
 
-No global leaderboard, public profile, production email delivery, admin interface, multiplayer, monitoring, or deployment is included. Phase 4C remains operational hardening rather than public/social progression. See [docs/roadmap.md](docs/roadmap.md).
+No global leaderboard, public profile, admin interface, multiplayer, monitoring vendor, or deployment is included. Production email/domain, infrastructure, backups, and restore timing remain manual prerequisites. See [docs/roadmap.md](docs/roadmap.md) and [docs/operations](docs/operations).
 
 ## License
 

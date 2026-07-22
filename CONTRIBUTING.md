@@ -8,6 +8,7 @@
 4. Add both Turkish and English dictionary entries for user-facing copy.
 5. Add or update deterministic tests with every behavior change.
 6. Run the full local checks before opening a pull request.
+7. Use Node.js 22 (`.nvmrc`) and reproducible `npm ci`; review lockfile and high-risk dependency changes. Do not auto-merge major upgrades.
 
 ```bash
 npm run lint
@@ -18,9 +19,12 @@ npm run prisma:format:check
 npm run prisma:validate
 npm run progression:rebuild:test
 npm run build
+npm run release:check
 ```
 
 `npm run test:integration` starts a disposable real PostgreSQL cluster under `.wordx-postgres`, applies committed migrations, runs the suite, stops PostgreSQL, and removes the cluster. Never point tests at an unknown, staging, or production database. Inspect generated migration SQL before applying it and use `prisma migrate deploy` in CI.
+
+Run `npm audit --audit-level=high`, the secret scan, and generated-artifact check before release. Production changes require the operations runbooks; never use `prisma migrate dev`, `db push`, or dashboard schema hotfixes in production.
 
 Progression rebuilds default to dry-run. Use `npm run progression:rebuild -- --user=USER_ID --apply` only after reviewing the count-only report. Production additionally requires `WORDX_PROGRESSION_REBUILD_PRODUCTION=I_UNDERSTAND`. Rebuilds add missing trusted entries and achievements idempotently; they never delete reported orphan ledger rows.
 

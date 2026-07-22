@@ -1,5 +1,11 @@
 # Architecture
 
+## Phase 4C operational boundaries
+
+Better Auth remains authoritative for verification/reset tokens and session revocation. Domain code depends on `TransactionalEmailService`, with pinned Resend, development capture, and in-memory test adapters. Provider callbacks use the Next.js serverless completion boundary and never log tokens. Signed Resend webhooks store only bounded delivery metadata with provider-event idempotency.
+
+Server-only environment parsing, typed operational categories, recursive redaction, safe correlation IDs, and a no-op metrics adapter form the diagnostics boundary. Public health responses expose stable status only. Better Auth uses its database-backed limiter for auth routes; export, deletion, and session revocation use hashed-subject PostgreSQL limits, with a deterministic in-memory adapter reserved for unit tests. Custom limits do not trust client IP headers.
+
 ## Shape
 
 WordX uses the Next.js 16 App Router with Server Components by default. The dynamic `[locale]` segment shares the landing, mode, and rules components between Turkish and English. Typed dictionaries supply copy; brand values and scoring values are separate centralized configuration modules.
@@ -53,7 +59,7 @@ XP is integer-only and bounded: Classic `100 + 10 × correct` (maximum 200), Qui
 
 ## Quality and security
 
-Strict TypeScript, ESLint, Vitest, Testing Library, Playwright, axe-core, Prisma validation, PostgreSQL integration, rebuild smoke checks, and production builds form the quality gates. No production email, monitoring, legal certification, or deployed infrastructure is claimed.
+Strict TypeScript, ESLint, Vitest, Testing Library, Playwright, axe-core, Prisma validation, PostgreSQL integration, rebuild smoke checks, and production builds form the quality gates. No configured production sender, monitoring vendor, legal certification, or deployed infrastructure is claimed.
 # Phase 3 Daily boundaries
 
 Daily Challenge uses `WordContentRepository` and `DailyProgressRepository` ports. The running app reads the validated `daily-v1` pack through a server adapter and writes completed official progress through a versioned, bounded browser adapter. In-memory adapters keep domain tests independent of browser and database APIs. The Prisma models are a future persistence target only; no runtime route imports Prisma.

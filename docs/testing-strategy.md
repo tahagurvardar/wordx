@@ -1,5 +1,9 @@
 # Testing Strategy
 
+## Phase 4C additions
+
+Unit/component coverage includes email rendering/escaping and capture delivery, environment validation, redaction/correlation, localized recovery UI, and bounded retention logic. PostgreSQL integration covers the complete migration chain and email-event uniqueness. Browser tests use synthetic capture configuration and never call Resend. Restore drills require real `pg_dump`/`pg_restore`; missing tools are reported as not executed.
+
 ## Test layers
 
 - **Pure unit tests:** normalization, validation, mode-specific scoring, Classic and Quick Rush phase transitions, deadline expiry, Freeze bounds, Risk outcomes, Quick Rush penalties and exhaustion, seeded selection, duplicate prevention, recovery validation, and final statistics.
