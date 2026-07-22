@@ -31,12 +31,12 @@ The interface must remain usable at 320 CSS pixels, reflow without horizontal sc
 - [x] Page and localized content language identified
 - [x] Errors explained in text and associated with the answer input
 
-The timer announces meaningful thresholds (10 seconds, 5 seconds, and expiry) rather than every visual tick. Escape cancels only pending Risk confirmation. Revealed-letter status reports a count without exposing the unresolved answer.
+Classic announces 10 seconds, 5 seconds, and expiry. Quick Rush announces 30 seconds, 10 seconds, 5 seconds, and expiry. Neither timer announces every visual tick. Escape cancels only pending Risk confirmation. Masked-answer status never exposes unresolved answers. Quick Rush announces correct and skipped answers during its controlled transition and moves focus to the final heading on completion.
 
 ## MVP non-goals
 
 Authentication, accounts, progression, Daily Challenge, multiplayer, admin UI, payments, ads, analytics, Redis, WebSockets, external AI APIs, production deployment, and a database requirement at render time are excluded from the MVP foundation.
 
-## Phase 1 result and limitations
+## Phase 2 result and limitations
 
-A guest can complete and replay a deterministic, keyboard-accessible Classic session in either locale and inspect every score component. Recovery is same-tab only and intentionally versioned. Quick Rush, database persistence, accounts, progression, Daily Challenge, admin tools, multiplayer, analytics, payments, and deployment remain outside Phase 1.
+A guest can complete and replay deterministic, keyboard-accessible Classic and Quick Rush sessions in either locale. Quick Rush supports deadline expiry and finite fixture-pool completion, with statistics derived only from local results. Recovery is same-tab only and intentionally mode-specific and versioned. Database persistence, accounts, progression, Daily Challenge, admin tools, multiplayer, analytics, payments, and deployment remain outside Phase 2.

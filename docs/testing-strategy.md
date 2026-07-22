@@ -2,13 +2,13 @@
 
 ## Test layers
 
-- **Pure unit tests:** normalization, validation, scoring, Classic phase transitions, deadline expiry, Freeze bounds, Risk outcomes, combo behavior, seeded selection, duplicate prevention, deterministic reveal, recovery validation, and final statistics.
+- **Pure unit tests:** normalization, validation, mode-specific scoring, Classic and Quick Rush phase transitions, deadline expiry, Freeze bounds, Risk outcomes, Quick Rush penalties and exhaustion, seeded selection, duplicate prevention, recovery validation, and final statistics.
 - **Content contract tests:** Zod validation, locale balance, difficulty coverage, and normalized-answer uniqueness.
-- **Component tests:** localized landing pages plus the complete Classic UI, including Turkish input, guesses, strategic mechanics, round resolution, focus movement, completion, and recovery fallbacks.
-- **Browser tests:** deterministic Turkish and English completions, Enter submission, Reveal, Freeze, Risk confirmation, 320px reflow, and axe-core serious/critical checks in Chromium.
+- **Component tests:** localized landing pages plus both complete mode UIs, including Turkish input, guesses, strategic mechanics, Skip, timer thresholds, focus movement, fixture exhaustion, replay/new seeds, and recovery fallbacks.
+- **Browser tests:** deterministic Turkish and English completions for both modes; Enter submission; Classic mechanics; Quick Rush penalties, Skip, controlled-clock expiry, replay and recovery; 320px reflow; reduced motion; and axe-core serious/critical checks in Chromium.
 - **Build checks:** ESLint, strict TypeScript, Prisma validation, and `next build` catch framework integration errors.
 
-Tests use fixed inputs and frozen fixture dates. They do not use network access or a database. Pure tests pass explicit timestamps. Browser tests use a deterministic query seed and a development-only timer override; production always uses centralized configuration. No browser test waits for a real deadline.
+Tests use fixed inputs and frozen fixture dates. They do not use network access or a database. Pure tests pass explicit timestamps. Browser tests use deterministic query seeds, development-only timer/transition overrides, and Playwright's controlled clock; production always uses centralized configuration. No browser test waits for a real deadline.
 
 ## Required gates
 

@@ -101,6 +101,17 @@ export function selectClassicWordsFromSeed(
   return selected.slice(0, CLASSIC_DIFFICULTY_CURVE.length);
 }
 
+export function selectQuickRushWordsFromSeed(
+  entries: readonly WordEntry[],
+  locale: SupportedLocale,
+  seed: string,
+): WordEntry[] {
+  const localized = entries.filter(
+    (entry) => entry.active && entry.language === locale,
+  );
+  return selectWordsFromSeed(localized, localized.length, `${seed}:${locale}:quick-rush`);
+}
+
 export function selectDeterministicReveal(
   answerDisplay: string,
   revealedIndices: readonly number[],

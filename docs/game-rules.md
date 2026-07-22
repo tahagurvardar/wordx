@@ -12,7 +12,11 @@ The base score is an integer derived from word length and difficulty. Revealed l
 
 ## Quick Rush
 
-Quick Rush has one 60-second session timer. The player solves as many distinct words as possible. Correct answers add points. An incorrect answer applies a small time or score penalty. Skipping is allowed with a bounded penalty. No word repeats during the session.
+Quick Rush has one authoritative 60-second session deadline. Its seeded locale-specific fixture order never repeats a normalized answer. Correct answers award the bounded length/difficulty base plus a speed bonus capped at 200 points, then advance automatically. A valid wrong answer keeps the word active and subtracts two seconds. Skip resolves the word, reveals it during the controlled transition, subtracts one second, and advances. Invalid input has no gameplay penalty.
+
+The timer continues through word transitions. If it expires, the active word is recorded as timed out and the session completes once. If all 12 currently available locale fixtures are resolved first, the session completes with “all available words completed” and never recycles a word. Quick Rush does not use Classic combo, Reveal, Freeze, or Risk Answer.
+
+Quick Rush accuracy is correct answers divided by all valid answer submissions: correct answers plus valid incorrect attempts. Skips are recorded separately and are not answer submissions; a zero-submission session reports 0% safely.
 
 ## Strategic mechanics
 
@@ -36,4 +40,4 @@ MVP answers are single words. Surrounding whitespace is ignored; internal spaces
 
 ## Current availability
 
-Classic is playable in Phase 1. Quick Rush, server persistence, accounts, Daily Challenge, and progression are not implemented.
+Classic and Quick Rush are playable in Phase 2. Server persistence, accounts, Daily Challenge, and progression are not implemented.

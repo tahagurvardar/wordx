@@ -26,6 +26,7 @@ import {
 import type { SupportedLocale, WordEntry } from "@/domain/types";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { validateAnswer } from "@/domain/normalization";
+import { QuickRushGame } from "@/components/quick-rush-game";
 
 const STORAGE_PREFIX = "wordx:classic:v1";
 const subscribeToSessionStorage = () => () => undefined;
@@ -92,6 +93,7 @@ export function ClassicGame({
   );
   const [guess, setGuess] = useState("");
   const [riskConfirmation, setRiskConfirmation] = useState(false);
+  const [showQuickRush, setShowQuickRush] = useState(false);
   const [ignoreStoredSession, setIgnoreStoredSession] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const initialSeedRef = useRef<string | null>(null);
@@ -198,6 +200,17 @@ export function ClassicGame({
           ? dictionary.classic.timerTen
           : "";
 
+  if (showQuickRush && state.phase === "idle") {
+    return (
+      <QuickRushGame
+        dictionary={dictionary}
+        locale={locale}
+        onReturn={() => setShowQuickRush(false)}
+        onPlayClassic={() => { setShowQuickRush(false); startGame(); }}
+      />
+    );
+  }
+
   if (recovery && !ignoreStoredSession && state.phase === "idle") {
     return (
       <main className="inner-page shell classic-shell">
@@ -241,12 +254,12 @@ export function ClassicGame({
             <ul>{dictionary.play.classicDetails.map((detail) => <li key={detail}>{detail}</li>)}</ul>
             <button className="button button-primary mode-action" onClick={() => startGame()}>{dictionary.play.startClassic}</button>
           </article>
-          <article className="selection-card">
+          <article className="selection-card selection-card-accent">
             <div className="selection-topline"><span className="selection-number">02</span><span className="status-badge">{dictionary.play.comingNext}</span></div>
             <h2>{dictionary.landing.modes.quickRush.name}</h2>
             <p>{dictionary.play.quickRushDescription}</p>
             <ul>{dictionary.play.quickRushDetails.map((detail) => <li key={detail}>{detail}</li>)}</ul>
-            <button className="button button-secondary mode-action" disabled>{dictionary.play.unavailable}</button>
+            <button className="button button-primary mode-action" onClick={() => setShowQuickRush(true)}>{dictionary.play.startQuickRush}</button>
           </article>
         </div>
         <p className="phase-note" role="status">{dictionary.play.statusNote}</p>

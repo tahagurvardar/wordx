@@ -11,6 +11,10 @@ export const GAME_CONFIG = {
     sessionSeconds: 60,
     incorrectTimePenaltySeconds: 2,
     skipTimePenaltySeconds: 1,
+    transitionMilliseconds: 650,
+    speedBonusWindowSeconds: 12,
+    speedBonusCap: 200,
+    correctScoreCap: 2_200,
   },
   scoring: {
     pointsPerLetter: 100,

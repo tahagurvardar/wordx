@@ -34,6 +34,7 @@ export interface Dictionary {
     quickRushDetails: readonly string[];
     statusNote: string;
     startClassic: string;
+    startQuickRush: string;
     unavailable: string;
   };
   classic: {
@@ -107,6 +108,66 @@ export interface Dictionary {
     replaySeed: string;
     returnModes: string;
   };
+  quickRush: {
+    title: string;
+    intro: string;
+    startAction: string;
+    resumeTitle: string;
+    resumeBody: string;
+    resumeAction: string;
+    discardAction: string;
+    time: string;
+    seconds: string;
+    score: string;
+    correctCount: string;
+    skippedCount: string;
+    incorrectCount: string;
+    wordProgress: string;
+    clue: string;
+    category: string;
+    answerLength: string;
+    letters: string;
+    maskedStatus: string;
+    answerLabel: string;
+    answerPlaceholder: string;
+    submit: string;
+    skip: string;
+    invalidEmpty: string;
+    invalidSpace: string;
+    invalidCharacter: string;
+    incorrectFeedback: string;
+    correctFeedback: string;
+    skippedFeedback: string;
+    timerThirty: string;
+    timerTen: string;
+    timerFive: string;
+    timerExpired: string;
+    correct: string;
+    skipped: string;
+    timedOut: string;
+    resolvedAnswer: string;
+    sessionSeed: string;
+    summaryTitle: string;
+    summaryIntro: string;
+    completionReason: string;
+    timerReason: string;
+    poolReason: string;
+    sessionDuration: string;
+    correctAnswers: string;
+    skippedWords: string;
+    incorrectAttempts: string;
+    accuracy: string;
+    accuracyDetail: string;
+    averageCorrectTime: string;
+    fastestCorrectTime: string;
+    noCorrectAnswers: string;
+    wordsAttempted: string;
+    wordResults: string;
+    newGame: string;
+    replaySeed: string;
+    returnModes: string;
+    playClassic: string;
+  };
   rules: {
     eyebrow: string;
     title: string;
@@ -169,17 +230,18 @@ const en: Dictionary = {
   play: {
     eyebrow: "Mode select",
     title: "Choose your pace",
-    intro: "Choose Classic for a complete ten-round game in your selected language.",
+    intro: "Choose the measured ten-round Classic game or the sixty-second Quick Rush.",
     availableNext: "Playable now",
-    comingNext: "Coming after Classic",
+    comingNext: "Playable now",
     classicDescription:
       "A measured ten-round game where careful clues, limited help, and timing shape your score.",
     quickRushDescription:
       "A compact race through as many distinct words as you can solve in one minute.",
     classicDetails: ["10 rounds", "Reveal, Freeze, Risk Answer", "Bounded combo bonus"],
-    quickRushDetails: ["60-second session", "Skip permitted", "No repeated words"],
-    statusNote: "Classic is playable in Phase 1. Quick Rush remains unavailable.",
+    quickRushDetails: ["60-second shared timer", "Skip costs 1 second", "No repeated words"],
+    statusNote: "Classic and Quick Rush are playable locally in Turkish and English.",
     startClassic: "Start Classic",
+    startQuickRush: "Start Quick Rush",
     unavailable: "Unavailable",
   },
   classic: {
@@ -253,6 +315,66 @@ const en: Dictionary = {
     replaySeed: "Replay same seed",
     returnModes: "Return to mode selection",
   },
+  quickRush: {
+    title: "Quick Rush",
+    intro: "Solve as many distinct words as you can before the shared 60-second timer expires.",
+    startAction: "Start Quick Rush",
+    resumeTitle: "Saved Quick Rush",
+    resumeBody: "A valid same-tab Quick Rush session is available. Resume it or start a new seeded session.",
+    resumeAction: "Resume Quick Rush",
+    discardAction: "Start new Quick Rush",
+    time: "Time",
+    seconds: "seconds",
+    score: "Score",
+    correctCount: "Correct",
+    skippedCount: "Skipped",
+    incorrectCount: "Incorrect attempts",
+    wordProgress: "Word",
+    clue: "Clue",
+    category: "Category",
+    answerLength: "Answer length",
+    letters: "letters",
+    maskedStatus: "{total}-letter word; all letters hidden",
+    answerLabel: "Your answer",
+    answerPlaceholder: "Type one word",
+    submit: "Submit answer",
+    skip: "Skip (−{seconds} second)",
+    invalidEmpty: "Enter an answer before submitting.",
+    invalidSpace: "Enter one word without spaces.",
+    invalidCharacter: "Use letters only; punctuation is not accepted.",
+    incorrectFeedback: "Not correct. The session loses {seconds} seconds.",
+    correctFeedback: "Correct. You earned {points} points.",
+    skippedFeedback: "Skipped answer: {answer}. The session loses {seconds} second.",
+    timerThirty: "30 seconds remaining.",
+    timerTen: "10 seconds remaining.",
+    timerFive: "5 seconds remaining.",
+    timerExpired: "Time expired.",
+    correct: "Correct",
+    skipped: "Skipped",
+    timedOut: "Timed out",
+    resolvedAnswer: "Answer",
+    sessionSeed: "Session seed",
+    summaryTitle: "Quick Rush complete",
+    summaryIntro: "Your local speed session is complete.",
+    completionReason: "Completion reason",
+    timerReason: "The shared timer expired",
+    poolReason: "All available words completed",
+    sessionDuration: "Session duration",
+    correctAnswers: "Correct answers",
+    skippedWords: "Skipped words",
+    incorrectAttempts: "Incorrect attempts",
+    accuracy: "Accuracy",
+    accuracyDetail: "Correct answers divided by all valid answer submissions.",
+    averageCorrectTime: "Average correct-answer time",
+    fastestCorrectTime: "Fastest correct answer",
+    noCorrectAnswers: "No correct answers",
+    wordsAttempted: "Words attempted",
+    wordResults: "Word results",
+    newGame: "New Quick Rush",
+    replaySeed: "Replay same seed",
+    returnModes: "Return to mode selection",
+    playClassic: "Play Classic",
+  },
   rules: {
     eyebrow: "How to play",
     title: "Clarity first. Speed second.",
@@ -284,7 +406,7 @@ const en: Dictionary = {
   footer: {
     disclaimer:
       "WordX is an original word game and is not affiliated with any television programme or commercial word-game brand.",
-    phase: "Phase 1 · Playable Classic",
+    phase: "Phase 2 · Playable Classic and Quick Rush",
   },
 };
 
@@ -324,17 +446,18 @@ const tr: Dictionary = {
   play: {
     eyebrow: "Mod seçimi",
     title: "Temponu seç",
-    intro: "Seçtiğin dilde on turluk eksiksiz bir oyun için Classic'i seç.",
+    intro: "On turluk dengeli Classic'i veya altmış saniyelik Hızlı Seri'yi seç.",
     availableNext: "Şimdi oynanabilir",
-    comingNext: "Klasik moddan sonra",
+    comingNext: "Şimdi oynanabilir",
     classicDescription:
       "İpuçlarının, sınırlı yardımların ve sürenin puanını biçimlendirdiği on turluk dengeli oyun.",
     quickRushDescription:
       "Bir dakika içinde çözebildiğin kadar farklı kelimeyi bulduğun kısa yarış.",
     classicDetails: ["10 tur", "Harf Açma, Dondur, Riskli Yanıt", "Sınırlı seri bonusu"],
-    quickRushDetails: ["60 saniyelik oyun", "Pas hakkı", "Kelime tekrarı yok"],
-    statusNote: "Classic Faz 1'de oynanabilir. Hızlı Seri henüz kullanılamıyor.",
+    quickRushDetails: ["60 saniyelik ortak süre", "Pas 1 saniye götürür", "Kelime tekrarı yok"],
+    statusNote: "Classic ve Hızlı Seri, Türkçe ve İngilizce olarak yerelde oynanabilir.",
     startClassic: "Classic'i başlat",
+    startQuickRush: "Hızlı Seri'yi başlat",
     unavailable: "Kullanılamıyor",
   },
   classic: {
@@ -408,6 +531,66 @@ const tr: Dictionary = {
     replaySeed: "Aynı tohumu yeniden oyna",
     returnModes: "Mod seçimine dön",
   },
+  quickRush: {
+    title: "Hızlı Seri",
+    intro: "Ortak 60 saniyelik süre dolmadan olabildiğince çok farklı kelime çöz.",
+    startAction: "Hızlı Seri'yi başlat",
+    resumeTitle: "Kayıtlı Hızlı Seri",
+    resumeBody: "Bu sekmede geçerli bir Hızlı Seri oturumu bulundu. Devam et veya yeni bir tohumla başla.",
+    resumeAction: "Hızlı Seri'ye devam et",
+    discardAction: "Yeni Hızlı Seri başlat",
+    time: "Süre",
+    seconds: "saniye",
+    score: "Puan",
+    correctCount: "Doğru",
+    skippedCount: "Pas",
+    incorrectCount: "Yanlış deneme",
+    wordProgress: "Kelime",
+    clue: "İpucu",
+    category: "Kategori",
+    answerLength: "Yanıt uzunluğu",
+    letters: "harf",
+    maskedStatus: "{total} harfli kelime; tüm harfler gizli",
+    answerLabel: "Yanıtın",
+    answerPlaceholder: "Tek kelime yaz",
+    submit: "Yanıtı gönder",
+    skip: "Pas geç (−{seconds} saniye)",
+    invalidEmpty: "Göndermeden önce bir yanıt yaz.",
+    invalidSpace: "Boşluk kullanmadan tek kelime yaz.",
+    invalidCharacter: "Yalnızca harf kullan; noktalama işaretleri kabul edilmez.",
+    incorrectFeedback: "Yanlış yanıt. Oturum süresinden {seconds} saniye düştü.",
+    correctFeedback: "Doğru. {points} puan kazandın.",
+    skippedFeedback: "Pas geçilen yanıt: {answer}. Oturum süresinden {seconds} saniye düştü.",
+    timerThirty: "30 saniye kaldı.",
+    timerTen: "10 saniye kaldı.",
+    timerFive: "5 saniye kaldı.",
+    timerExpired: "Süre doldu.",
+    correct: "Doğru",
+    skipped: "Pas",
+    timedOut: "Süre doldu",
+    resolvedAnswer: "Yanıt",
+    sessionSeed: "Oturum tohumu",
+    summaryTitle: "Hızlı Seri tamamlandı",
+    summaryIntro: "Yerel hız oturumun tamamlandı.",
+    completionReason: "Tamamlanma nedeni",
+    timerReason: "Ortak süre doldu",
+    poolReason: "Tüm mevcut kelimeler tamamlandı",
+    sessionDuration: "Oturum süresi",
+    correctAnswers: "Doğru yanıtlar",
+    skippedWords: "Pas geçilen kelimeler",
+    incorrectAttempts: "Yanlış denemeler",
+    accuracy: "Doğruluk",
+    accuracyDetail: "Doğru yanıtların tüm geçerli yanıt gönderimlerine oranı.",
+    averageCorrectTime: "Ortalama doğru yanıt süresi",
+    fastestCorrectTime: "En hızlı doğru yanıt",
+    noCorrectAnswers: "Doğru yanıt yok",
+    wordsAttempted: "Denenen kelimeler",
+    wordResults: "Kelime sonuçları",
+    newGame: "Yeni Hızlı Seri",
+    replaySeed: "Aynı tohumu yeniden oyna",
+    returnModes: "Mod seçimine dön",
+    playClassic: "Classic oyna",
+  },
   rules: {
     eyebrow: "Nasıl oynanır",
     title: "Önce doğru düşün. Sonra hızlan.",
@@ -439,7 +622,7 @@ const tr: Dictionary = {
   footer: {
     disclaimer:
       "WordX özgün bir kelime oyunudur; herhangi bir televizyon programı veya ticari kelime oyunu markasıyla bağlantılı değildir.",
-    phase: "Faz 1 · Oynanabilir Classic",
+    phase: "Faz 2 · Oynanabilir Classic ve Hızlı Seri",
   },
 };
 
