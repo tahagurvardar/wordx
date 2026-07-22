@@ -16,6 +16,16 @@ export const GAME_CONFIG = {
     speedBonusCap: 200,
     correctScoreCap: 2_200,
   },
+  daily: {
+    rounds: 5,
+    roundSeconds: 25,
+    revealsPerChallenge: 1,
+    rulesVersion: "daily-r1",
+    contentVersion: "daily-v1",
+    challengeEpoch: "2026-01-01",
+    progressHistoryLimit: 90,
+    cookieMaxAgeSeconds: 6 * 60 * 60,
+  },
   scoring: {
     pointsPerLetter: 100,
     difficultyBonus: { easy: 100, medium: 300, hard: 600 },

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   useEffect,
   useMemo,
@@ -260,6 +261,13 @@ export function ClassicGame({
             <p>{dictionary.play.quickRushDescription}</p>
             <ul>{dictionary.play.quickRushDetails.map((detail) => <li key={detail}>{detail}</li>)}</ul>
             <button className="button button-primary mode-action" onClick={() => setShowQuickRush(true)}>{dictionary.play.startQuickRush}</button>
+          </article>
+          <article className="selection-card selection-card-accent">
+            <div className="selection-topline"><span className="selection-number">03</span><span className="status-badge">{dictionary.play.availableNext}</span></div>
+            <h2>{dictionary.landing.modes.daily.name}</h2>
+            <p>{dictionary.play.dailyDescription}</p>
+            <ul>{dictionary.play.dailyDetails.map((detail) => <li key={detail}>{detail}</li>)}</ul>
+            <Link className="button button-primary mode-action" href={`/${locale}/daily`}>{dictionary.play.startDaily}</Link>
           </article>
         </div>
         <p className="phase-note" role="status">{dictionary.play.statusNote}</p>

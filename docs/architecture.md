@@ -35,3 +35,10 @@ Phase 2 reads validated fixtures in memory and performs no network or database a
 ## Quality and security
 
 Strict TypeScript, ESLint, Vitest, Testing Library, Playwright, axe-core, Prisma validation, and production builds form the quality gates. Browser coverage exercises both modes and locales, controlled clocks, recovery, keyboard submission, 320px reflow, reduced motion, and serious automated accessibility checks. No credentials, authentication assumptions, server persistence, or external services exist in this phase.
+# Phase 3 Daily boundaries
+
+Daily Challenge uses `WordContentRepository` and `DailyProgressRepository` ports. The running app reads the validated `daily-v1` pack through a server adapter and writes completed official progress through a versioned, bounded browser adapter. In-memory adapters keep domain tests independent of browser and database APIs. The Prisma models are a future persistence target only; no runtime route imports Prisma.
+
+The UTC selector sorts canonical IDs, shuffles them with a locale/content/rules/cycle seed, and consumes five-word windows. With the current 60-word locale packs, a 12-day cycle exhausts the pool before the next permutation. A content or rules version change deliberately creates a new deterministic sequence.
+
+Daily answers remain in server-only content. The API cookie contains signed identifiers, timing, score, reveal, and result state but no answer text. HMAC verification occurs before every mutation; cookie options are HttpOnly, SameSite=Lax, path-wide, age-bounded, and Secure in production. `WORDX_SESSION_SECRET` is mandatory in production, deterministic in isolated tests, and has a documented local-only development fallback.
