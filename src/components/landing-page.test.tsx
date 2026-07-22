@@ -11,6 +11,7 @@ describe("LandingPage", () => {
     expect(screen.getByRole("link", { name: /how to play/i })).toHaveAttribute("href", "/en/how-to-play");
     expect(screen.getByRole("heading", { name: "Classic" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Quick Rush" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Daily Challenge" })).toBeInTheDocument();
   });
 
   it("renders the Turkish landing content without duplicating the component", () => {

@@ -1,6 +1,6 @@
 export type SupportedLocale = "tr" | "en";
 
-export type GameMode = "classic" | "quick-rush";
+export type GameMode = "classic" | "quick-rush" | "daily-challenge";
 
 export type Difficulty = "easy" | "medium" | "hard";
 
@@ -39,6 +39,16 @@ export interface GameConfig {
     speedBonusWindowSeconds: number;
     speedBonusCap: number;
     correctScoreCap: number;
+  };
+  daily: {
+    rounds: number;
+    roundSeconds: number;
+    revealsPerChallenge: number;
+    rulesVersion: string;
+    contentVersion: string;
+    challengeEpoch: string;
+    progressHistoryLimit: number;
+    cookieMaxAgeSeconds: number;
   };
   scoring: {
     pointsPerLetter: number;

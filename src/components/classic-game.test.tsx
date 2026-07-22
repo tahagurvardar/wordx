@@ -175,9 +175,10 @@ describe("Classic game UI", () => {
 
   it("renders natural English and Turkish mode-selection copy", () => {
     const { unmount } = renderGame("en");
-    expect(screen.getByText("Classic and Quick Rush are playable locally in Turkish and English.")).toBeInTheDocument();
+    expect(screen.getByText("Classic, Quick Rush, and Daily Challenge are playable in Turkish and English.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Play Daily Challenge" })).toHaveAttribute("href", "/en/daily");
     unmount();
     renderGame("tr");
-    expect(screen.getByText("Classic ve Hızlı Seri, Türkçe ve İngilizce olarak yerelde oynanabilir.")).toBeInTheDocument();
+    expect(screen.getByText("Classic, Hızlı Seri ve Günlük Görev Türkçe ve İngilizce oynanabilir.")).toBeInTheDocument();
   });
 });

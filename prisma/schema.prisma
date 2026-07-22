@@ -57,7 +57,7 @@ model WordEntry {
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
   rounds             GameRound[]
-  dailyChallenges    DailyChallenge[]
+  dailyChallengeWords DailyChallengeWord[]
   reports            ContentReport[]
 
   @@unique([language, answerNormalized])
@@ -135,20 +135,54 @@ model GuessAttempt {
 }
 
 model DailyChallenge {
-  id         String        @id @default(cuid())
-  date       DateTime      @db.Date
-  language   Language
-  seed       String
-  status     PublicationStatus @default(DRAFT)
-  word       WordEntry     @relation(fields: [wordId], references: [id], onDelete: Restrict)
-  wordId     String
-  publishedAt DateTime?
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
-  sessions   GameSession[]
+  id              String            @id @default(cuid())
+  date            DateTime          @db.Date
+  language        Language
+  challengeNumber Int
+  rulesVersion    String
+  contentVersion  String
+  status          PublicationStatus @default(DRAFT)
+  publishedAt     DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  words           DailyChallengeWord[]
+  sessions        GameSession[]
+  completions     DailyCompletion[]
 
   @@unique([date, language])
+  @@unique([language, challengeNumber])
   @@index([status, date])
+}
+
+model DailyChallengeWord {
+  id          String         @id @default(cuid())
+  challenge   DailyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  challengeId String
+  word        WordEntry      @relation(fields: [wordId], references: [id], onDelete: Restrict)
+  wordId      String
+  position    Int
+
+  @@unique([challengeId, position])
+  @@unique([challengeId, wordId])
+  @@index([wordId])
+}
+
+model DailyCompletion {
+  id                   String         @id @default(cuid())
+  challenge            DailyChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  challengeId          String
+  browserReferenceHash String
+  score                Int
+  correctRounds        Int
+  timedOutRounds       Int
+  incorrectGuesses     Int
+  revealsUsed          Int
+  bestCombo            Int
+  summary              Json
+  completedAt          DateTime       @default(now())
+
+  @@unique([challengeId, browserReferenceHash])
+  @@index([completedAt])
 }
 
 model ContentReport {

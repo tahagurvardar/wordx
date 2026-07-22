@@ -37,7 +37,7 @@ export function LandingPage({ locale, dictionary }: LandingPageProps) {
 
       <section className="modes-section shell" aria-labelledby="mode-heading">
         <div className="section-heading">
-          <p className="section-number">01 / 02</p>
+          <p className="section-number">01 / 03</p>
           <h2 id="mode-heading">{dictionary.landing.modeHeading}</h2>
         </div>
         <div className="mode-grid">
@@ -52,6 +52,12 @@ export function LandingPage({ locale, dictionary }: LandingPageProps) {
             <p className="mode-meta">{dictionary.landing.modes.quickRush.meta}</p>
             <h3>{dictionary.landing.modes.quickRush.name}</h3>
             <p>{dictionary.landing.modes.quickRush.summary}</p>
+          </article>
+          <article className="mode-card">
+            <div className="mode-icon" aria-hidden="true">24</div>
+            <p className="mode-meta">{dictionary.landing.modes.daily.meta}</p>
+            <h3>{dictionary.landing.modes.daily.name}</h3>
+            <p>{dictionary.landing.modes.daily.summary}</p>
           </article>
         </div>
       </section>

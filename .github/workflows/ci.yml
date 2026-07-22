@@ -27,6 +27,8 @@ jobs:
         run: npm ci
       - name: Validate Prisma schema
         run: npx prisma validate
+      - name: Validate Daily content pack
+        run: npm run content:validate
       - name: Lint
         run: npm run lint
       - name: Type-check

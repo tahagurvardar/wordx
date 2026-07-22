@@ -22,3 +22,8 @@ A clue should point to one fair single-word answer in its selected language. Pre
 4. Category, difficulty, and active/publication state are intentional.
 5. The clue does not depend on an image, sound, brand, or inaccessible cultural assumption.
 6. Automated Zod fixture validation and tests pass.
+# Daily content pack
+
+`daily-v1` contains exactly 60 active Turkish and 60 active English entries. Each locale has 20 easy, 20 medium, and 20 hard entries spanning at least five categories. IDs, normalized answers, clues, categories, difficulty, activity, and content version are validated with Zod.
+
+Run `npm run content:validate` before committing content changes. Validation fails on malformed single-word answers, normalization drift, duplicate locale answers or IDs, inactive production entries, unbalanced locale/difficulty counts, narrow category coverage, or a clue containing its answer as an exact normalized token. Invalid entries are rejected as a pack; they are never silently skipped.

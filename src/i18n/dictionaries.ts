@@ -20,6 +20,7 @@ export interface Dictionary {
     modes: {
       classic: { name: string; summary: string; meta: string };
       quickRush: { name: string; summary: string; meta: string };
+      daily: { name: string; summary: string; meta: string };
     };
   };
   play: {
@@ -30,11 +31,14 @@ export interface Dictionary {
     comingNext: string;
     classicDescription: string;
     quickRushDescription: string;
+    dailyDescription: string;
     classicDetails: readonly string[];
     quickRushDetails: readonly string[];
+    dailyDetails: readonly string[];
     statusNote: string;
     startClassic: string;
     startQuickRush: string;
+    startDaily: string;
     unavailable: string;
   };
   classic: {
@@ -176,6 +180,8 @@ export interface Dictionary {
     classicBody: string;
     quickRushTitle: string;
     quickRushBody: string;
+    dailyTitle: string;
+    dailyBody: string;
     mechanicsTitle: string;
     revealTitle: string;
     revealBody: string;
@@ -225,6 +231,11 @@ const en: Dictionary = {
           "A sixty-second sprint where quick answers build points and every skip has a cost.",
         meta: "60 seconds · rapid play",
       },
+      daily: {
+        name: "Daily Challenge",
+        summary: "The same five server-selected words for everyone, refreshed each UTC day.",
+        meta: "5 rounds · one official attempt",
+      },
     },
   },
   play: {
@@ -237,11 +248,15 @@ const en: Dictionary = {
       "A measured ten-round game where careful clues, limited help, and timing shape your score.",
     quickRushDescription:
       "A compact race through as many distinct words as you can solve in one minute.",
+    dailyDescription:
+      "Five shared words, twenty-five seconds each, and one Reveal across the whole challenge.",
     classicDetails: ["10 rounds", "Reveal, Freeze, Risk Answer", "Bounded combo bonus"],
     quickRushDetails: ["60-second shared timer", "Skip costs 1 second", "No repeated words"],
-    statusNote: "Classic and Quick Rush are playable locally in Turkish and English.",
+    dailyDetails: ["Same UTC challenge", "5 × 25-second rounds", "Practice after completion"],
+    statusNote: "Classic, Quick Rush, and Daily Challenge are playable in Turkish and English.",
     startClassic: "Start Classic",
     startQuickRush: "Start Quick Rush",
+    startDaily: "Play Daily Challenge",
     unavailable: "Unavailable",
   },
   classic: {
@@ -386,6 +401,9 @@ const en: Dictionary = {
     quickRushTitle: "Quick Rush",
     quickRushBody:
       "Solve as many non-repeating words as possible in sixty seconds. Wrong answers or skips apply a small, capped cost.",
+    dailyTitle: "Daily Challenge",
+    dailyBody:
+      "Play the same five words as everyone else for the current UTC date. Each round lasts twenty-five seconds, with one Reveal for the full challenge and one official browser attempt per language.",
     mechanicsTitle: "Your strategic tools",
     revealTitle: "Reveal",
     revealBody:
@@ -406,7 +424,7 @@ const en: Dictionary = {
   footer: {
     disclaimer:
       "WordX is an original word game and is not affiliated with any television programme or commercial word-game brand.",
-    phase: "Phase 2 · Playable Classic and Quick Rush",
+    phase: "Phase 3 · Daily Challenge and content persistence boundaries",
   },
 };
 
@@ -441,6 +459,11 @@ const tr: Dictionary = {
           "Hızlı yanıtların puan kazandırdığı ve her pasın bedeli olduğu altmış saniyelik yarış.",
         meta: "60 saniye · hızlı oyun",
       },
+      daily: {
+        name: "Günlük Görev",
+        summary: "Her UTC gününde yenilenen, herkes için aynı beş sunucu seçimi kelime.",
+        meta: "5 tur · tek resmî deneme",
+      },
     },
   },
   play: {
@@ -453,11 +476,15 @@ const tr: Dictionary = {
       "İpuçlarının, sınırlı yardımların ve sürenin puanını biçimlendirdiği on turluk dengeli oyun.",
     quickRushDescription:
       "Bir dakika içinde çözebildiğin kadar farklı kelimeyi bulduğun kısa yarış.",
+    dailyDescription:
+      "Beş ortak kelime, her biri için yirmi beş saniye ve tüm görevde tek Harf Açma hakkı.",
     classicDetails: ["10 tur", "Harf Açma, Dondur, Riskli Yanıt", "Sınırlı seri bonusu"],
     quickRushDetails: ["60 saniyelik ortak süre", "Pas 1 saniye götürür", "Kelime tekrarı yok"],
-    statusNote: "Classic ve Hızlı Seri, Türkçe ve İngilizce olarak yerelde oynanabilir.",
+    dailyDetails: ["Aynı UTC görevi", "5 × 25 saniyelik tur", "Bitirdikten sonra alıştırma"],
+    statusNote: "Classic, Hızlı Seri ve Günlük Görev Türkçe ve İngilizce oynanabilir.",
     startClassic: "Classic'i başlat",
     startQuickRush: "Hızlı Seri'yi başlat",
+    startDaily: "Günlük Görevi oyna",
     unavailable: "Kullanılamıyor",
   },
   classic: {
@@ -602,6 +629,9 @@ const tr: Dictionary = {
     quickRushTitle: "Hızlı Seri",
     quickRushBody:
       "Altmış saniyede olabildiğince çok tekrarsız kelime çöz. Yanlış yanıt veya pas küçük ve sınırlı bir bedel getirir.",
+    dailyTitle: "Günlük Görev",
+    dailyBody:
+      "Geçerli UTC tarihi için herkesle aynı beş kelimeyi çöz. Her tur yirmi beş saniyedir; tüm görevde tek Harf Açma ve dil başına tarayıcıda tek resmî deneme bulunur.",
     mechanicsTitle: "Stratejik araçların",
     revealTitle: "Harf Açma",
     revealBody:
@@ -622,7 +652,7 @@ const tr: Dictionary = {
   footer: {
     disclaimer:
       "WordX özgün bir kelime oyunudur; herhangi bir televizyon programı veya ticari kelime oyunu markasıyla bağlantılı değildir.",
-    phase: "Faz 2 · Oynanabilir Classic ve Hızlı Seri",
+    phase: "Faz 3 · Günlük Görev ve içerik kalıcılığı sınırları",
   },
 };
 
