@@ -18,6 +18,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:browser": "playwright test",
+    "test:browser:guest-staging": "playwright test --config playwright.guest-staging.config.ts",
     "test:integration": "tsx scripts/with-test-postgres.ts npx vitest run --config vitest.integration.config.ts",
     "test:integration:direct": "vitest run --config vitest.integration.config.ts",
     "content:validate": "tsx scripts/validate-content.ts",

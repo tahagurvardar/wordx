@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AccountService } from "@/application/account-service";
+import { AccountsUnavailable } from "@/components/accounts-unavailable";
 import { AccountSettings } from "@/components/account-settings";
 import { GuestImportPanel } from "@/components/guest-import-panel";
 import { AccountNav } from "@/components/account-nav";
@@ -8,12 +9,14 @@ import { ResendVerification } from "@/components/email-verification";
 import { getDictionary, isSupportedLocale } from "@/i18n/dictionaries";
 import { getPrisma } from "@/server/database";
 import { getServerSession } from "@/server/session";
+import { publicAccountsEnabled } from "@/server/public-accounts";
 
 export const dynamic = "force-dynamic";
 
 export default async function AccountPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   if (!isSupportedLocale(locale)) notFound();
+  if (!publicAccountsEnabled()) return <AccountsUnavailable locale={locale} />;
   const copy = getDictionary(locale).account;
   let session;
   try { session = await getServerSession(); }

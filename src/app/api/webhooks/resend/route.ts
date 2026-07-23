@@ -2,12 +2,14 @@ import { correlationIdFromHeaders } from "@/server/operations/correlation";
 import { logger } from "@/server/operations/logger";
 import { metrics } from "@/server/operations/metrics";
 import { recordVerifiedResendEvent, verifyResendWebhook } from "@/server/webhooks/resend";
+import { publicAccountsEnabled } from "@/server/public-accounts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const MAX_WEBHOOK_BYTES = 262_144;
 
 export async function POST(request: Request) {
+  if (!publicAccountsEnabled()) return new Response(null, { status: 404, headers: { "cache-control": "no-store" } });
   const correlationId = correlationIdFromHeaders(request.headers);
   const id = request.headers.get("svix-id");
   const timestamp = request.headers.get("svix-timestamp");

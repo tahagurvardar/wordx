@@ -5,10 +5,12 @@ import { getPrisma } from "@/server/database";
 import { getServerSession } from "@/server/session";
 import { errorCategory } from "@/server/operations/errors";
 import { logger } from "@/server/operations/logger";
+import { accountsUnavailableResponse, publicAccountsEnabled } from "@/server/public-accounts";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  if (!publicAccountsEnabled()) return accountsUnavailableResponse();
   try {
     const session = await getServerSession(request.headers);
     if (!session) return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });

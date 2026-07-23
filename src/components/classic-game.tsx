@@ -84,9 +84,11 @@ function outcomeText(result: ClassicRoundResult, dictionary: Dictionary["classic
 export function ClassicGame({
   dictionary,
   locale,
+  publicAccountsEnabled = true,
 }: {
   dictionary: Dictionary;
   locale: SupportedLocale;
+  publicAccountsEnabled?: boolean;
 }) {
   const [state, dispatch] = useReducer(
     (current: ClassicSessionState, action: Parameters<typeof transitionClassic>[1]) =>
@@ -138,7 +140,7 @@ export function ClassicGame({
   }, [state, storageKey]);
 
   useEffect(() => {
-    if (state.phase !== "completed") return;
+    if (state.phase !== "completed" || !publicAccountsEnabled) return;
     const snapshot = serializeClassicSnapshot(state);
     if (!snapshot || persistedSnapshotRef.current === snapshot) return;
     persistedSnapshotRef.current = snapshot;
@@ -154,7 +156,7 @@ export function ClassicGame({
         setPersistenceStatus(result.ok ? "saved" : result.status === 401 ? "guest" : "failed");
       } catch { setPersistenceStatus("failed"); }
     })();
-  }, [state, storageKey]);
+  }, [publicAccountsEnabled, state, storageKey]);
 
   useEffect(() => {
     if (state.phase !== "active") return;
@@ -231,6 +233,7 @@ export function ClassicGame({
       <QuickRushGame
         dictionary={dictionary}
         locale={locale}
+        publicAccountsEnabled={publicAccountsEnabled}
         onReturn={() => setShowQuickRush(false)}
         onPlayClassic={() => { setShowQuickRush(false); startGame(); }}
       />
@@ -306,7 +309,7 @@ export function ClassicGame({
         state={state}
         dictionary={dictionary}
         locale={locale}
-        persistenceStatus={persistenceStatus}
+        persistenceStatus={publicAccountsEnabled ? persistenceStatus : "guest"}
         onNew={() => startGame()}
         onReplay={() => startGame(state.seed)}
         onReturn={() => { sessionStorage.removeItem(storageKey); setIgnoreStoredSession(true); dispatch({ type: "RETURN_TO_MODES" }); }}

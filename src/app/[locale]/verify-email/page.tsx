@@ -1,9 +1,12 @@
 import { notFound, redirect } from "next/navigation";
+import { AccountsUnavailable } from "@/components/accounts-unavailable";
 import { getDictionary, isSupportedLocale } from "@/i18n/dictionaries";
+import { publicAccountsEnabled } from "@/server/public-accounts";
 
 export default async function VerifyEmailPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ token?: string }> }) {
   const { locale } = await params;
   if (!isSupportedLocale(locale)) notFound();
+  if (!publicAccountsEnabled()) return <AccountsUnavailable locale={locale} />;
   const token = (await searchParams).token;
   if (!token || token.length > 4096) {
     const copy = getDictionary(locale).account;

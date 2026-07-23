@@ -3,11 +3,13 @@ import { PrivacyService } from "@/application/privacy-service";
 import { getPrisma } from "@/server/database";
 import { getServerSession } from "@/server/session";
 import { DatabaseRateLimiter, sensitiveRateLimitKey } from "@/server/rate-limit";
+import { accountsUnavailableResponse, publicAccountsEnabled } from "@/server/public-accounts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  if (!publicAccountsEnabled()) return accountsUnavailableResponse();
   try {
     const session = await getServerSession(request.headers);
     if (!session) return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401, headers: { "cache-control": "no-store" } });

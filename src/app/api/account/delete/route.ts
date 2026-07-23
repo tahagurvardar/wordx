@@ -7,10 +7,12 @@ import { getServerEnvironment } from "@/server/env";
 import { getServerSession } from "@/server/session";
 import { DatabaseRateLimiter, sensitiveRateLimitKey } from "@/server/rate-limit";
 import { metrics } from "@/server/operations/metrics";
+import { accountsUnavailableResponse, publicAccountsEnabled } from "@/server/public-accounts";
 
 const inputSchema = z.object({ password: z.string().min(1).max(128) }).strict();
 
 export async function POST(request: Request) {
+  if (!publicAccountsEnabled()) return accountsUnavailableResponse();
   try {
     const session = await getServerSession(request.headers);
     if (!session) return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });

@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getPrisma } from "@/server/database";
 import { getServerSession } from "@/server/session";
+import { accountsUnavailableResponse, publicAccountsEnabled } from "@/server/public-accounts";
 
 const inputSchema = z.object({ preferredLocale: z.enum(["tr", "en"]) }).strict();
 
 export async function POST(request: Request) {
+  if (!publicAccountsEnabled()) return accountsUnavailableResponse();
   try {
     const session = await getServerSession(request.headers);
     if (!session) return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });
