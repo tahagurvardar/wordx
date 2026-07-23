@@ -12,7 +12,9 @@ Every game remains playable without an account. Optional password accounts add p
 
 ## Release status
 
-The source repository is published as WordX v1.0.0. It has not been deployed or connected to production services. Email verification and password reset use a local capture adapter by default; Resend delivery requires future staging configuration. PostgreSQL migrations, health checks, redacted diagnostics, rate limiting, bounded reconciliation/retention jobs, security headers, release checks, and operational runbooks are implemented.
+The source repository is published as WordX v1.0.0. A public guest-first staging demo is available at [wordx-staging.vercel.app](https://wordx-staging.vercel.app). Classic, Quick Rush, Daily Challenge, and Daily Practice are playable there without an account. Account features are temporarily disabled on the public staging demo.
+
+Full Resend-backed accounts, a verified email domain, and production infrastructure are not yet configured. PostgreSQL migrations, health checks, redacted diagnostics, rate limiting, bounded reconciliation/retention jobs, security headers, release checks, and operational runbooks are implemented.
 
 ## Technology and architecture
 
@@ -67,12 +69,12 @@ npm run release:check:full
 
 ## Test summary
 
-The v1.0.0 suite contains:
+The current suite contains:
 
-- 155 unit/component tests across 34 Vitest files
+- 165 unit/component tests across 36 Vitest files
 - 17 PostgreSQL integration tests across 3 files
-- 33 Chromium browser tests across 6 files
-- 205 tests across 43 files in total
+- 38 Chromium browser tests across 7 files
+- 220 tests across 46 files in total
 
 Coverage includes Turkish/English gameplay, recovery, accessibility and narrow layouts, auth and privacy controls, trusted progression, concurrency/idempotency, retention boundaries, migration upgrades, health/security headers, email capture, signed webhooks, and restore safety.
 
@@ -90,13 +92,13 @@ No screenshots are committed for v1.0.0. This avoids presenting synthetic accoun
 
 The following remain external/manual:
 
-- isolated staging and production application/database resources
-- reviewed secrets and trusted proxy/ingress configuration
+- isolated production application/database resources
+- production secrets and trusted proxy/ingress configuration
 - a verified Resend sender/domain and signed webhook endpoint
 - provider backup/PITR confirmation and measured staging recovery objectives
 - production monitoring, alerting, and log retention
 - privacy/legal review and assigned operational owners
-- Node 22 CI, staging migration, smoke, auth, email, webhook, and rollback validation
+- production migration, account, email, webhook, smoke, and rollback validation
 
 WordX does not currently include multiplayer, public profiles, global leaderboards, an admin/editorial interface, analytics, payments, or a production deployment.
 
