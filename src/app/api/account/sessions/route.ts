@@ -4,6 +4,7 @@ import { getAuth } from "@/server/auth";
 import { getPrisma } from "@/server/database";
 import { getServerSession } from "@/server/session";
 import { DatabaseRateLimiter, sensitiveRateLimitKey } from "@/server/rate-limit";
+import { accountsUnavailableResponse, publicAccountsEnabled } from "@/server/public-accounts";
 
 const inputSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("revoke"), sessionId: z.string().min(1).max(200) }).strict(),
@@ -11,6 +12,7 @@ const inputSchema = z.discriminatedUnion("action", [
 ]);
 
 export async function POST(request: Request) {
+  if (!publicAccountsEnabled()) return accountsUnavailableResponse();
   try {
     const session = await getServerSession(request.headers);
     if (!session) return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });

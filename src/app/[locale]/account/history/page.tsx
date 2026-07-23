@@ -1,16 +1,19 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AccountService, type HistoryLocale, type HistoryMode } from "@/application/account-service";
+import { AccountsUnavailable } from "@/components/accounts-unavailable";
 import { getDictionary, isSupportedLocale } from "@/i18n/dictionaries";
 import { getPrisma } from "@/server/database";
 import { getServerSession } from "@/server/session";
 import { AccountNav } from "@/components/account-nav";
+import { publicAccountsEnabled } from "@/server/public-accounts";
 
 export const dynamic = "force-dynamic";
 
 export default async function HistoryPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ mode?: string; language?: string; page?: string }> }) {
   const { locale } = await params;
   if (!isSupportedLocale(locale)) notFound();
+  if (!publicAccountsEnabled()) return <AccountsUnavailable locale={locale} />;
   const copy = getDictionary(locale).account;
   const query = await searchParams;
   const mode = ["classic", "quick-rush", "daily"].includes(query.mode ?? "") ? query.mode as HistoryMode : undefined;

@@ -3,7 +3,7 @@ import type { ServerEnvironment } from "@/server/env";
 import { DevelopmentCaptureEmailService, InMemoryTransactionalEmailService, ResendTransactionalEmailService } from "./adapters";
 import { renderEmail, validateActionUrl } from "./templates";
 
-const environment: ServerEnvironment = { classification: "test", nodeEnv: "test", betterAuthUrl: "http://127.0.0.1:3000", publicUrl: "http://127.0.0.1:3000", emailAdapter: "capture", allowInsecureTestCookies: true };
+const environment: ServerEnvironment = { classification: "test", nodeEnv: "test", publicAccountsEnabled: true, betterAuthUrl: "http://127.0.0.1:3000", publicUrl: "http://127.0.0.1:3000", emailAdapter: "capture", allowInsecureTestCookies: true };
 
 describe("transactional email", () => {
   it.each([["en", "Verify your email"], ["tr", "E-posta adresini doğrula"]] as const)("renders %s verification HTML and plaintext", (locale, heading) => {

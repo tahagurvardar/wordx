@@ -212,6 +212,7 @@ export interface Dictionary {
     emailDeliveryDelayed: string;
     sessionExpired: string;
     unavailable: string;
+    publicAccountsUnavailable: string;
     overviewTitle: string;
     overviewIntro: string;
     history: string;
@@ -557,7 +558,7 @@ const en: Dictionary = {
     accountCreated: "Account created.", invalidCredentials: "Email or password is incorrect.", validationError: "Check the highlighted fields.",
     passwordMismatch: "Passwords do not match.", passwordPolicy: "Use 12–128 characters with uppercase, lowercase, and a number.",
     verifyEmail: "Verify email", verificationIntro: "Confirm your email address to strengthen your account security.", verificationEmailSent: "If the account can receive verification email, a new link has been sent.", resendVerificationEmail: "Resend verification email", emailVerified: "Email verified", emailNotVerified: "Email not verified", invalidVerificationLink: "This verification link is invalid.", verificationLinkExpired: "This verification link has expired.", forgotPassword: "Forgot password?", forgotPasswordIntro: "Enter your email. If an account exists, we will send a reset link.", resetPassword: "Reset password", resetPasswordIntro: "Choose a new password for your WordX account.", passwordResetEmailSent: "If an account exists for that email, a password reset link has been sent.", passwordChanged: "Password changed", signInAgain: "Sign in again with your new password.", serviceTemporarilyUnavailable: "Service temporarily unavailable.", tooManyRequests: "Too many requests.", tryAgainLater: "Try again later.", emailDeliveryDelayed: "Email delivery may be delayed.",
-    sessionExpired: "Your session has expired. Please sign in again.", unavailable: "Account services are temporarily unavailable.",
+    sessionExpired: "Your session has expired. Please sign in again.", unavailable: "Account services are temporarily unavailable.", publicAccountsUnavailable: "Accounts are temporarily unavailable in this public demo. All game modes remain playable without an account.",
     overviewTitle: "Your account", overviewIntro: "Completed signed-in games are saved securely and available across devices.",
     history: "Game history", settings: "Settings", memberSince: "Member since", totalCompleted: "Games completed",
     classicPlayed: "Classic played", quickRushPlayed: "Quick Rush played", dailyCompleted: "Daily completed",
@@ -820,7 +821,7 @@ const tr: Dictionary = {
     accountCreated: "Hesap oluşturuldu.", invalidCredentials: "E-posta veya parola yanlış.", validationError: "İşaretli alanları kontrol et.",
     passwordMismatch: "Parolalar eşleşmiyor.", passwordPolicy: "Büyük harf, küçük harf ve sayı içeren 12–128 karakter kullan.",
     verifyEmail: "E-postayı doğrula", verificationIntro: "Hesap güvenliğini güçlendirmek için e-posta adresini onayla.", verificationEmailSent: "Hesap doğrulama e-postası alabiliyorsa yeni bir bağlantı gönderildi.", resendVerificationEmail: "Doğrulama e-postasını yeniden gönder", emailVerified: "E-posta doğrulandı", emailNotVerified: "E-posta doğrulanmadı", invalidVerificationLink: "Bu doğrulama bağlantısı geçersiz.", verificationLinkExpired: "Bu doğrulama bağlantısının süresi doldu.", forgotPassword: "Parolanı mı unuttun?", forgotPasswordIntro: "E-posta adresini gir. Bir hesap varsa sıfırlama bağlantısı göndereceğiz.", resetPassword: "Parolayı sıfırla", resetPasswordIntro: "WordX hesabın için yeni bir parola seç.", passwordResetEmailSent: "Bu e-posta için bir hesap varsa parola sıfırlama bağlantısı gönderildi.", passwordChanged: "Parola değiştirildi", signInAgain: "Yeni parolanla yeniden giriş yap.", serviceTemporarilyUnavailable: "Hizmet geçici olarak kullanılamıyor.", tooManyRequests: "Çok fazla istek gönderildi.", tryAgainLater: "Daha sonra yeniden dene.", emailDeliveryDelayed: "E-posta teslimatı gecikebilir.",
-    sessionExpired: "Oturumunun süresi doldu. Yeniden giriş yap.", unavailable: "Hesap hizmetleri geçici olarak kullanılamıyor.",
+    sessionExpired: "Oturumunun süresi doldu. Yeniden giriş yap.", unavailable: "Hesap hizmetleri geçici olarak kullanılamıyor.", publicAccountsUnavailable: "Bu herkese açık demoda hesap özellikleri geçici olarak kullanılamıyor. Tüm oyun modları hesap olmadan oynanabilir.",
     overviewTitle: "Hesabın", overviewIntro: "Giriş yaptıktan sonra tamamlanan oyunlar güvenle saklanır ve cihazlar arasında kullanılabilir.",
     history: "Oyun geçmişi", settings: "Ayarlar", memberSince: "Üyelik tarihi", totalCompleted: "Tamamlanan oyun",
     classicPlayed: "Classic oyunu", quickRushPlayed: "Hızlı Seri oyunu", dailyCompleted: "Günlük görev",

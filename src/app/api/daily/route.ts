@@ -41,6 +41,7 @@ async function currentSession(locale: SupportedLocale): Promise<DailySession | n
 }
 
 async function optionalUserId(request: NextRequest): Promise<string | null> {
+  if (!getServerEnvironment().publicAccountsEnabled) return null;
   try { return (await getServerSession(request.headers))?.user.id ?? null; }
   catch (error) {
     logger.warn({ event: "optional_account_session_unavailable", route: "/api/daily", errorCategory: errorCategory(error), retryable: true });

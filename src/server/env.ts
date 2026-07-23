@@ -3,12 +3,14 @@ import { OperationalError } from "./operations/errors";
 
 const environmentSchema = z.enum(["local", "test", "preview", "staging", "production"]);
 const emailSchema = z.enum(["capture", "resend"]);
+const booleanSchema = z.enum(["true", "false"]);
 const urlSchema = z.string().url();
 const emailAddressSchema = z.string().email();
 
 export interface ServerEnvironment {
   classification: z.infer<typeof environmentSchema>;
   nodeEnv: string;
+  publicAccountsEnabled: boolean;
   databaseUrl?: string;
   betterAuthSecret?: string;
   betterAuthUrl: string;
@@ -31,12 +33,18 @@ function assertHttps(name: string, value: string) {
 export function readServerEnvironment(source: Partial<NodeJS.ProcessEnv> = process.env): ServerEnvironment {
   const classification = environmentSchema.parse(source.WORDX_ENVIRONMENT ?? (source.NODE_ENV === "test" ? "test" : "local"));
   const productionLike = classification === "production" || classification === "staging";
+  const publicAccountsValue = optional(source.WORDX_PUBLIC_ACCOUNTS_ENABLED);
+  if (productionLike && !publicAccountsValue) {
+    throw new OperationalError("CONFIGURATION", "WORDX_PUBLIC_ACCOUNTS_ENABLED must be explicit in production-like environments.");
+  }
+  const publicAccountsEnabled = publicAccountsValue ? booleanSchema.parse(publicAccountsValue) === "true" : true;
   const publicUrl = urlSchema.parse(source.WORDX_PUBLIC_URL ?? source.BETTER_AUTH_URL ?? "http://127.0.0.1:3000");
   const betterAuthUrl = urlSchema.parse(source.BETTER_AUTH_URL ?? publicUrl);
-  const emailAdapter = emailSchema.parse(source.WORDX_EMAIL_ADAPTER ?? (productionLike ? "resend" : "capture"));
+  const emailAdapter = emailSchema.parse(source.WORDX_EMAIL_ADAPTER ?? (productionLike && publicAccountsEnabled ? "resend" : "capture"));
   const environment: ServerEnvironment = {
     classification,
     nodeEnv: source.NODE_ENV ?? "development",
+    publicAccountsEnabled,
     databaseUrl: optional(source.DATABASE_URL),
     betterAuthSecret: optional(source.BETTER_AUTH_SECRET),
     betterAuthUrl,
@@ -61,6 +69,12 @@ export function readServerEnvironment(source: Partial<NodeJS.ProcessEnv> = proce
     }
     if (environment.allowInsecureTestCookies) {
       throw new OperationalError("CONFIGURATION", "Insecure test cookies are forbidden in production-like environments.");
+    }
+    if (environment.publicAccountsEnabled && emailAdapter !== "resend") {
+      throw new OperationalError("CONFIGURATION", "Public accounts require Resend in production-like environments.");
+    }
+    if (!environment.publicAccountsEnabled && emailAdapter !== "capture") {
+      throw new OperationalError("CONFIGURATION", "Guest-only production-like environments must use capture email.");
     }
   }
   if (emailAdapter === "resend") {

@@ -13,8 +13,10 @@
 # testing
 /coverage
 /playwright-report/
+/playwright-report-guest-staging/
 /test-results/
 /.playwright-artifacts/
+/.playwright-artifacts-guest-staging/
 
 # next.js
 /.next/

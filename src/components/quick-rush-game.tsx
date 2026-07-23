@@ -98,11 +98,13 @@ function feedbackText(
 export function QuickRushGame({
   dictionary,
   locale,
+  publicAccountsEnabled = true,
   onReturn,
   onPlayClassic,
 }: {
   dictionary: Dictionary;
   locale: SupportedLocale;
+  publicAccountsEnabled?: boolean;
   onReturn: () => void;
   onPlayClassic: () => void;
 }) {
@@ -163,7 +165,7 @@ export function QuickRushGame({
   }, [state, storageKey]);
 
   useEffect(() => {
-    if (state.phase !== "completed") return;
+    if (state.phase !== "completed" || !publicAccountsEnabled) return;
     const snapshot = serializeQuickRushSnapshot(state);
     if (!snapshot || persistedSnapshotRef.current === snapshot) return;
     persistedSnapshotRef.current = snapshot;
@@ -179,7 +181,7 @@ export function QuickRushGame({
         setPersistenceStatus(result.ok ? "saved" : result.status === 401 ? "guest" : "failed");
       } catch { setPersistenceStatus("failed"); }
     })();
-  }, [state, storageKey]);
+  }, [publicAccountsEnabled, state, storageKey]);
 
   useEffect(() => {
     if (state.phase !== "active" && state.phase !== "transitioning") return;
@@ -294,7 +296,7 @@ export function QuickRushGame({
         state={state}
         dictionary={dictionary}
         locale={locale}
-        persistenceStatus={persistenceStatus}
+        persistenceStatus={publicAccountsEnabled ? persistenceStatus : "guest"}
         headingRef={summaryRef}
         onNew={() => startGame()}
         onReplay={() => startGame(state.seed)}

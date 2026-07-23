@@ -1,11 +1,14 @@
 import { notFound } from "next/navigation";
 import { ResetPasswordForm } from "@/components/password-recovery";
+import { AccountsUnavailable } from "@/components/accounts-unavailable";
 import { BRAND } from "@/config/brand";
 import { getDictionary, isSupportedLocale } from "@/i18n/dictionaries";
+import { publicAccountsEnabled } from "@/server/public-accounts";
 
 export default async function ResetPasswordPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ token?: string; error?: string }> }) {
   const { locale } = await params;
   if (!isSupportedLocale(locale)) notFound();
+  if (!publicAccountsEnabled()) return <AccountsUnavailable locale={locale} />;
   const copy = getDictionary(locale).account;
   const query = await searchParams;
   const token = query.token && query.token.length <= 4096 ? query.token : undefined;
