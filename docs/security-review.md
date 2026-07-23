@@ -1,7 +1,7 @@
 # Local security review
 
 Date: 2026-07-23
-Scope: WordX 1.0.0 release candidate
+Scope: WordX 1.0.0
 
 This is a focused local engineering review, not a penetration test, legal opinion, compliance assessment, or formal security certification.
 

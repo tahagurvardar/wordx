@@ -26,8 +26,8 @@ describe("locale dictionaries", () => {
     }
   });
 
-  it("identifies the bilingual v1.0.0 release candidate in the footer", () => {
-    expect(dictionaries.en.footer.phase).toBe("v1.0.0 · Release candidate");
-    expect(dictionaries.tr.footer.phase).toBe("v1.0.0 · Sürüm adayı");
+  it("identifies the bilingual v1.0.0 release in the footer", () => {
+    expect(dictionaries.en.footer.phase).toBe("v1.0.0");
+    expect(dictionaries.tr.footer.phase).toBe("v1.0.0");
   });
 });

@@ -10,9 +10,9 @@ WordX is an original, guest-first Turkish and English word puzzle. Concise clues
 
 Every game remains playable without an account. Optional password accounts add private server-persisted history, XP, levels, achievements, preferences, session controls, personal-data export, and permanent password-confirmed deletion. There are no public profiles or leaderboards.
 
-## Release-candidate status
+## Release status
 
-The repository is prepared locally for version 1.0.0. It has not been pushed, tagged, deployed, or connected to production services. Email verification and password reset use a local capture adapter by default; Resend delivery requires future staging configuration. PostgreSQL migrations, health checks, redacted diagnostics, rate limiting, bounded reconciliation/retention jobs, security headers, release checks, and operational runbooks are implemented.
+The source repository is published as WordX v1.0.0. It has not been deployed or connected to production services. Email verification and password reset use a local capture adapter by default; Resend delivery requires future staging configuration. PostgreSQL migrations, health checks, redacted diagnostics, rate limiting, bounded reconciliation/retention jobs, security headers, release checks, and operational runbooks are implemented.
 
 ## Technology and architecture
 
@@ -67,7 +67,7 @@ npm run release:check:full
 
 ## Test summary
 
-The release-candidate suite contains:
+The v1.0.0 suite contains:
 
 - 155 unit/component tests across 34 Vitest files
 - 17 PostgreSQL integration tests across 3 files
@@ -84,7 +84,7 @@ Runbooks cover [retention](docs/operations/retention.md), [backup and restore](d
 
 ## Screenshots
 
-No screenshots are committed in this release candidate. This avoids presenting synthetic account data as product data and avoids committing browser-test artifacts. Future documentation screenshots must come from deterministic local states, contain no email address, token, secret, local path, or debugging UI, and be stored under `docs/assets/screenshots/`.
+No screenshots are committed for v1.0.0. This avoids presenting synthetic account data as product data and avoids committing browser-test artifacts. Future documentation screenshots must come from deterministic local states, contain no email address, token, secret, local path, or debugging UI, and be stored under `docs/assets/screenshots/`.
 
 ## Deployment requirements and limitations
 
@@ -102,7 +102,7 @@ WordX does not currently include multiplayer, public profiles, global leaderboar
 
 ## Roadmap
 
-Release and staging validation come before editorial tooling or multiplayer work. See the [roadmap](docs/roadmap.md).
+Staging and production validation come before editorial tooling or multiplayer work. See the [roadmap](docs/roadmap.md).
 
 ## License
 

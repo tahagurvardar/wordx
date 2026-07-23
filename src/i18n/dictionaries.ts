@@ -615,7 +615,7 @@ const en: Dictionary = {
   footer: {
     disclaimer:
       "WordX is an original word game and is not affiliated with any television programme or commercial word-game brand.",
-    phase: "v1.0.0 · Release candidate",
+    phase: "v1.0.0",
   },
 };
 
@@ -878,7 +878,7 @@ const tr: Dictionary = {
   footer: {
     disclaimer:
       "WordX özgün bir kelime oyunudur; herhangi bir televizyon programı veya ticari kelime oyunu markasıyla bağlantılı değildir.",
-    phase: "v1.0.0 · Sürüm adayı",
+    phase: "v1.0.0",
   },
 };
 

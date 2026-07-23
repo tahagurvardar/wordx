@@ -1,6 +1,6 @@
 # Changelog
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-07-23
 
 ### Product
 
@@ -19,4 +19,4 @@
 ### Deployment requirements
 
 - No production deployment, verified sender, managed backup/PITR, monitoring provider, or legal review is included.
-- Staging infrastructure, secrets, sender/DNS verification, trusted ingress, provider backups, monitoring, operational ownership, and final publication remain manual prerequisites.
+- Staging infrastructure, secrets, sender/DNS verification, trusted ingress, provider backups, monitoring, and operational ownership remain manual prerequisites.
