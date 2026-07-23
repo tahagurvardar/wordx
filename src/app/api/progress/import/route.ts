@@ -3,6 +3,8 @@ import { z } from "zod";
 import { GuestImportService } from "@/application/guest-import-service";
 import { getPrisma } from "@/server/database";
 import { getServerSession } from "@/server/session";
+import { errorCategory } from "@/server/operations/errors";
+import { logger } from "@/server/operations/logger";
 
 export const runtime = "nodejs";
 
@@ -14,7 +16,7 @@ export async function POST(request: Request) {
     return NextResponse.json(summary);
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof SyntaxError) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
-    console.error("Guest Daily import failed", { kind: error instanceof Error ? error.name : "unknown" });
+    logger.error({ event: "guest_daily_import_failed", route: "/api/progress/import", errorCategory: errorCategory(error), retryable: true });
     return NextResponse.json({ error: "PERSISTENCE_UNAVAILABLE" }, { status: 503 });
   }
 }

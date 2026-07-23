@@ -29,18 +29,27 @@ describe("Phase 4C operational PostgreSQL boundaries", () => {
 
   it("keeps dry-run non-mutating and deletes only records past retention in bounded batches", async () => {
     const user = await prisma.user.create({ data: { name: "Maintenance", email: "maintenance@example.invalid" } });
+    const now = new Date("2026-07-22T12:00:00.000Z");
+    const rateLimitCutoff = now.getTime() - 24 * 3_600_000;
     await prisma.session.createMany({ data: [
       { userId: user.id, token: "expired-token", expiresAt: new Date("2026-01-01") },
       { userId: user.id, token: "active-token", expiresAt: new Date("2027-01-01") },
     ] });
     await prisma.emailDeliveryEvent.create({ data: { providerEventId: "old-event", providerMessageId: "old-message", eventType: "email.bounced", occurredAt: new Date("2026-01-01"), receivedAt: new Date("2026-01-01") } });
+    await prisma.rateLimit.createMany({ data: [
+      { key: "old-rate-limit", count: 99, lastRequest: BigInt(rateLimitCutoff - 1) },
+      { key: "cutoff-rate-limit", count: 2, lastRequest: BigInt(rateLimitCutoff) },
+      { key: "active-rate-limit", count: 1, lastRequest: BigInt(now.getTime()) },
+    ] });
     const service = new MaintenanceService(prisma);
-    const dry = await service.cleanup({ dryRun: true, batchSize: 1, now: new Date("2026-07-22") });
-    expect(dry.eligible).toMatchObject({ sessions: 1, emailDeliveryEvents: 1 });
+    const dry = await service.cleanup({ dryRun: true, batchSize: 1, now });
+    expect(dry.eligible).toMatchObject({ sessions: 1, emailDeliveryEvents: 1, rateLimits: 1 });
     expect(await prisma.session.count()).toBe(2);
-    await service.cleanup({ dryRun: false, batchSize: 1, now: new Date("2026-07-22") });
+    expect(await prisma.rateLimit.count()).toBe(3);
+    await service.cleanup({ dryRun: false, batchSize: 1, now });
     expect(await prisma.session.findMany({ select: { token: true } })).toEqual([{ token: "active-token" }]);
     expect(await prisma.emailDeliveryEvent.count()).toBe(0);
+    expect((await prisma.rateLimit.findMany({ orderBy: { key: "asc" }, select: { key: true } })).map(({ key }) => key)).toEqual(["active-rate-limit", "cutoff-rate-limit"]);
   });
 
   it("rolls back a failed operational transaction", async () => {

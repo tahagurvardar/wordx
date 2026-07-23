@@ -24,4 +24,14 @@ describe("Resend webhook route", () => {
     expect(mocks.verify).toHaveBeenCalledWith(raw, { id: "evt-1", timestamp: "1", signature: "valid" });
     expect(mocks.record).toHaveBeenCalledWith("evt-1", verified);
   });
+
+  it("rejects oversized payloads before signature verification", async () => {
+    const response = await POST(new Request("http://localhost/api/webhooks/resend", {
+      method: "POST",
+      body: "x",
+      headers: { "content-length": "262145", "svix-id": "evt-1", "svix-timestamp": "1", "svix-signature": "valid" },
+    }));
+    expect(response.status).toBe(413);
+    expect(mocks.verify).not.toHaveBeenCalled();
+  });
 });

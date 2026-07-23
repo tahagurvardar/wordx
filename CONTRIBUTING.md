@@ -20,11 +20,14 @@ npm run prisma:validate
 npm run progression:rebuild:test
 npm run build
 npm run release:check
+npm run release:check:full
 ```
 
 `npm run test:integration` starts a disposable real PostgreSQL cluster under `.wordx-postgres`, applies committed migrations, runs the suite, stops PostgreSQL, and removes the cluster. Never point tests at an unknown, staging, or production database. Inspect generated migration SQL before applying it and use `prisma migrate deploy` in CI.
 
 Run `npm audit --audit-level=high`, the secret scan, and generated-artifact check before release. Production changes require the operations runbooks; never use `prisma migrate dev`, `db push`, or dashboard schema hotfixes in production.
+
+Release checks require Node 22.x. The full check performs a clean install and enables isolated PostgreSQL, Chromium, and restore-drill gates. It requires compatible PostgreSQL server/client tools (`initdb`, `pg_ctl`, `pg_dump`, and `pg_restore`) on `PATH` or in `WORDX_POSTGRES_BIN`; it never targets a production-like database.
 
 Progression rebuilds default to dry-run. Use `npm run progression:rebuild -- --user=USER_ID --apply` only after reviewing the count-only report. Production additionally requires `WORDX_PROGRESSION_REBUILD_PRODUCTION=I_UNDERSTAND`. Rebuilds add missing trusted entries and achievements idempotently; they never delete reported orphan ledger rows.
 

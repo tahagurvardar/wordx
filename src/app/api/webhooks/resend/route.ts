@@ -5,6 +5,7 @@ import { recordVerifiedResendEvent, verifyResendWebhook } from "@/server/webhook
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+const MAX_WEBHOOK_BYTES = 262_144;
 
 export async function POST(request: Request) {
   const correlationId = correlationIdFromHeaders(request.headers);
@@ -15,7 +16,14 @@ export async function POST(request: Request) {
     metrics().increment("webhook_verification_failure", { reason: "missing_headers" });
     return Response.json({ status: "invalid", correlationId }, { status: 400, headers: { "cache-control": "no-store" } });
   }
+  const declaredLength = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declaredLength) && declaredLength > MAX_WEBHOOK_BYTES) {
+    return Response.json({ status: "invalid", correlationId }, { status: 413, headers: { "cache-control": "no-store" } });
+  }
   const rawBody = await request.text();
+  if (Buffer.byteLength(rawBody, "utf8") > MAX_WEBHOOK_BYTES) {
+    return Response.json({ status: "invalid", correlationId }, { status: 413, headers: { "cache-control": "no-store" } });
+  }
   try {
     const verified = verifyResendWebhook(rawBody, { id, timestamp, signature });
     const result = await recordVerifiedResendEvent(id, verified);

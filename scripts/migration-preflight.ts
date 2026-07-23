@@ -1,14 +1,12 @@
 import { spawn } from "node:child_process";
-import path from "node:path";
 import process from "node:process";
 import { readServerEnvironment } from "../src/server/env";
+import { commandForSpawn } from "./command";
 
 function run(command: string, args: string[]) {
   return new Promise<number>((resolve, reject) => {
-    const windowsPackageManager = process.platform === "win32" && (command === "npm" || command === "npx");
-    const executable = windowsPackageManager ? process.execPath : command;
-    const resolvedArgs = windowsPackageManager ? [path.join(path.dirname(process.execPath), `node_modules/npm/bin/${command}-cli.js`), ...args] : args;
-    const child = spawn(executable, resolvedArgs, { stdio: "inherit", shell: false });
+    const resolved = commandForSpawn(command, args);
+    const child = spawn(resolved.executable, resolved.args, { stdio: "inherit", shell: false });
     child.once("error", reject); child.once("exit", (code) => resolve(code ?? 1));
   });
 }

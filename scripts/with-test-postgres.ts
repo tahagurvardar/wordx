@@ -1,8 +1,10 @@
 import { spawn } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { Client } from "pg";
+import { commandForSpawn } from "./command";
 
 const rawArgs = process.argv.slice(2);
 const skipAutomaticMigrations = rawArgs[0] === "--without-migrations";
@@ -11,9 +13,10 @@ if (args.length === 0) throw new Error("Pass a command to run against isolated P
 
 const workspaceDir = process.cwd();
 const isolatedRoot = path.resolve(".wordx-postgres");
-const databaseDir = path.join(isolatedRoot, `cluster-${process.pid}`);
-const passwordFile = path.join(isolatedRoot, `password-${process.pid}.txt`);
-const logFile = path.join(isolatedRoot, `postgres-${process.pid}.log`);
+const runId = `${process.pid}-${randomUUID()}`;
+const databaseDir = path.join(isolatedRoot, `cluster-${runId}`);
+const passwordFile = path.join(isolatedRoot, `password-${runId}.txt`);
+const logFile = path.join(isolatedRoot, `postgres-${runId}.log`);
 if (!databaseDir.startsWith(isolatedRoot + path.sep)) {
   throw new Error("Refusing to manage PostgreSQL outside the isolated workspace directory.");
 }
@@ -40,13 +43,9 @@ async function binaries(): Promise<{ initdb: string; pg_ctl: string }> {
 }
 
 function run(command: string, commandArgs: string[], environment: NodeJS.ProcessEnv, inherit = true): Promise<number> {
-  const windowsNpm = process.platform === "win32" && (command === "npx" || command === "npm");
-  const executable = windowsNpm ? process.execPath : command;
-  const resolvedArgs = windowsNpm
-    ? [path.join(path.dirname(process.execPath), `node_modules/npm/bin/${command}-cli.js`), ...commandArgs]
-    : commandArgs;
+  const resolved = commandForSpawn(command, commandArgs);
   return new Promise((resolve, reject) => {
-    const child = spawn(executable, resolvedArgs, {
+    const child = spawn(resolved.executable, resolved.args, {
       cwd: workspaceDir,
       env: environment,
       stdio: inherit ? "inherit" : "ignore",
@@ -101,6 +100,7 @@ async function main() {
     const databaseUrl = `postgresql://${user}:${password}@127.0.0.1:${port}/${database}?schema=public`;
     const testEnvironment = {
       ...process.env,
+      PATH: `${path.dirname(process.execPath)}${path.delimiter}${process.env.PATH ?? ""}`,
       DATABASE_URL: databaseUrl,
       WORDX_TEST_DATABASE_URL: databaseUrl,
       BETTER_AUTH_SECRET: "wordx-test-auth-secret-at-least-thirty-two-characters",

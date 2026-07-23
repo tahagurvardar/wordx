@@ -56,6 +56,12 @@ export function readServerEnvironment(source: Partial<NodeJS.ProcessEnv> = proce
     if (!environment.databaseUrl || !environment.betterAuthSecret || !environment.sessionSecret || !environment.cronSecret) {
       throw new OperationalError("CONFIGURATION", "Required production server configuration is incomplete.");
     }
+    if ([environment.betterAuthSecret, environment.sessionSecret, environment.cronSecret].some((value) => value!.length < 32)) {
+      throw new OperationalError("CONFIGURATION", "Production server secrets must be at least 32 characters.");
+    }
+    if (environment.allowInsecureTestCookies) {
+      throw new OperationalError("CONFIGURATION", "Insecure test cookies are forbidden in production-like environments.");
+    }
   }
   if (emailAdapter === "resend") {
     if (!environment.resendApiKey || !environment.emailFrom || !environment.resendWebhookSecret) {
