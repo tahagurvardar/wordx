@@ -25,7 +25,7 @@ function actionUrl(path: string, token?: string) {
 
 function createWordXAuth() {
   const environment = getServerEnvironment();
-  const secureCookies = environment.classification === "production" && !environment.allowInsecureTestCookies;
+  const secureCookies = (environment.classification === "production" || environment.classification === "staging") && !environment.allowInsecureTestCookies;
   const browserTest = environment.classification === "test" && process.env.NEXT_PUBLIC_WORDX_BROWSER_TEST === "1";
   return betterAuth({
       appName: "WordX",

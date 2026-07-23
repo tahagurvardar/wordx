@@ -153,6 +153,8 @@ model RateLimit {
   key         String @unique
   count       Int
   lastRequest BigInt
+
+  @@index([lastRequest])
 }
 
 model EmailDeliveryEvent {

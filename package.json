@@ -1,6 +1,8 @@
 {
   "name": "wordx",
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "A guest-first Turkish and English word puzzle with optional private accounts and progression.",
+  "license": "MIT",
   "private": true,
   "engines": {
     "node": "22.x"
@@ -31,7 +33,8 @@
     "smoke:check": "tsx scripts/smoke-check.ts",
     "restore:drill": "tsx scripts/restore-drill.ts",
     "test:migration-upgrade": "tsx scripts/with-test-postgres.ts --without-migrations npx tsx scripts/migration-upgrade-test.ts",
-    "release:check": "tsx scripts/release-check.ts"
+    "release:check": "tsx scripts/release-check.ts",
+    "release:check:full": "node scripts/release-check-full.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",

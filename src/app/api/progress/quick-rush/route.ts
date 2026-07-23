@@ -3,6 +3,8 @@ import { z } from "zod";
 import { GameResultService, ResultValidationError } from "@/application/game-result-service";
 import { getPrisma } from "@/server/database";
 import { getServerSession } from "@/server/session";
+import { errorCategory } from "@/server/operations/errors";
+import { logger } from "@/server/operations/logger";
 
 export const runtime = "nodejs";
 
@@ -14,7 +16,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ saved: true, id: result.id });
   } catch (error) {
     if (error instanceof ResultValidationError || error instanceof SyntaxError || error instanceof z.ZodError) return NextResponse.json({ error: "INVALID_RESULT" }, { status: 400 });
-    console.error("Quick Rush persistence failed", { kind: error instanceof Error ? error.name : "unknown" });
+    logger.error({ event: "quick_rush_persistence_failed", route: "/api/progress/quick-rush", errorCategory: errorCategory(error), retryable: true });
     return NextResponse.json({ error: "PERSISTENCE_UNAVAILABLE" }, { status: 503 });
   }
 }

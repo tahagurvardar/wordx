@@ -9,7 +9,10 @@ import { signDailySession, verifyDailySession, type DailySession } from "@/serve
 import type { SupportedLocale } from "@/domain/types";
 import { utcDateKey } from "@/domain/daily-selection";
 import { getPrisma } from "@/server/database";
+import { getServerEnvironment } from "@/server/env";
 import { getServerSession } from "@/server/session";
+import { errorCategory } from "@/server/operations/errors";
+import { logger } from "@/server/operations/logger";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -40,7 +43,7 @@ async function currentSession(locale: SupportedLocale): Promise<DailySession | n
 async function optionalUserId(request: NextRequest): Promise<string | null> {
   try { return (await getServerSession(request.headers))?.user.id ?? null; }
   catch (error) {
-    console.error("Optional account session unavailable", { kind: error instanceof Error ? error.name : "unknown" });
+    logger.warn({ event: "optional_account_session_unavailable", route: "/api/daily", errorCategory: errorCategory(error), retryable: true });
     return null;
   }
 }
@@ -58,21 +61,21 @@ async function response(locale: SupportedLocale, result: Awaited<ReturnType<Dail
     try { await new PrismaDailyProgressRepository(getPrisma(), userId).save(result.state.completion); }
     catch (error) {
       persistence = "failed";
-      console.error("Daily persistence failed", { kind: error instanceof Error ? error.name : "unknown" });
+      logger.error({ event: "daily_persistence_failed", route: "/api/daily", errorCategory: errorCategory(error), retryable: true });
     }
   }
   if (userId && persistence !== "failed") {
     try { progress = await new PrismaDailyProgressRepository(getPrisma(), userId).read(locale); }
     catch (error) {
       persistence = "failed";
-      console.error("Daily progress read failed", { kind: error instanceof Error ? error.name : "unknown" });
+      logger.error({ event: "daily_progress_read_failed", route: "/api/daily", errorCategory: errorCategory(error), retryable: true });
     }
   }
   const next = NextResponse.json({ state: result.state, persistence, progress });
   next.cookies.set(cookieName(locale), signDailySession(result.session), {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: ["staging", "production"].includes(getServerEnvironment().classification),
     path: "/",
     maxAge: GAME_CONFIG.daily.cookieMaxAgeSeconds,
   });
