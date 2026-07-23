@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getAuth } from "@/server/auth";
 import { getPrisma } from "@/server/database";
 import { getServerSession } from "@/server/session";
+import { DatabaseRateLimiter, sensitiveRateLimitKey } from "@/server/rate-limit";
 
 const inputSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("revoke"), sessionId: z.string().min(1).max(200) }).strict(),
@@ -13,6 +14,8 @@ export async function POST(request: Request) {
   try {
     const session = await getServerSession(request.headers);
     if (!session) return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });
+    const limit = await new DatabaseRateLimiter(getPrisma()).consume(sensitiveRateLimitKey("session-revocation", session.user.id), 10, 300);
+    if (!limit.allowed) return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: { "retry-after": String(limit.retryAfterSeconds) } });
     const input = inputSchema.parse(await request.json());
     if (input.action === "revokeOthers") {
       await getAuth().api.revokeOtherSessions({ headers: request.headers });

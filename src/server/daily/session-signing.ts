@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { GAME_CONFIG } from "@/config/game";
+import { getServerEnvironment } from "@/server/env";
 
 const scoreSchema = z.object({
   base: z.number().int().nonnegative(),
@@ -46,12 +47,13 @@ export const dailySessionSchema = z.object({
 export type DailySession = z.infer<typeof dailySessionSchema>;
 
 export function dailySessionSecret(): string {
-  const configured = process.env.WORDX_SESSION_SECRET;
+  const environment = getServerEnvironment();
+  const configured = environment.sessionSecret;
   if (configured) return configured;
-  if (process.env.NODE_ENV === "production") {
+  if (environment.classification === "production" || environment.classification === "staging") {
     throw new Error("WORDX_SESSION_SECRET is required in production.");
   }
-  if (process.env.NODE_ENV === "test") return "wordx-isolated-daily-test-secret";
+  if (environment.classification === "test") return "wordx-isolated-daily-test-secret";
   return "wordx-local-development-only-secret";
 }
 

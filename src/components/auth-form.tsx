@@ -69,6 +69,7 @@ export function AuthForm({ locale, mode, copy, returnTo }: { locale: SupportedLo
       <Link href={mode === "sign-in" ? `/${locale}/sign-up` : `/${locale}/sign-in`}>
         {mode === "sign-in" ? copy.createAccount : copy.signIn}
       </Link>
+      {mode === "sign-in" && <Link href={`/${locale}/forgot-password`}>{copy.forgotPassword}</Link>}
     </form>
   );
 }

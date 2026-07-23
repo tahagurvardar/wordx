@@ -1,5 +1,9 @@
 # WordX Product Requirements
 
+## Phase 4C operational policy
+
+Accounts remain optional. Email verification is encouraged but does not gate sign-in, private gameplay persistence, export, or deletion. Password-reset responses are generic, successful resets revoke existing sessions, and users sign in again. Transactional email is single-purpose and bilingual; marketing, tracking pixels, contact lists, and behavioral analytics remain out of scope.
+
 ## Product intent
 
 WordX is an original, guest-first Turkish and English word puzzle for people who enjoy short clue-solving sessions, tactical decisions, and readable scoring. The initial audience is mobile and desktop players aged 13+ who can comfortably read in either supported language. The working name and both taglines are centralized so the product can be renamed cleanly.
