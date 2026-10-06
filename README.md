@@ -10,6 +10,22 @@ WordX is an original, guest-first Turkish and English word puzzle. Concise clues
 
 Every game remains playable without an account. Optional password accounts add private server-persisted history, XP, levels, achievements, preferences, session controls, personal-data export, and permanent password-confirmed deletion. There are no public profiles or leaderboards.
 
+## Screenshots
+
+Real guest interfaces captured from the local production build at 1440×900.
+Classic and Quick Rush use the fixed `portfolio-v1` seed and a paused screenshot
+clock; Daily Challenge uses its actual server UTC date and content selection.
+No account, email, private history or synthetic user is shown.
+
+| Landing | Classic gameplay |
+|---|---|
+| ![WordX landing](docs/assets/screenshots/landing-en.png) | ![Seeded Classic gameplay](docs/assets/screenshots/classic-en.png) |
+| Quick Rush | Daily Challenge |
+| ![Seeded Quick Rush gameplay](docs/assets/screenshots/quick-rush-en.png) | ![Daily Challenge guest gameplay](docs/assets/screenshots/daily-challenge-en.png) |
+
+[Capture provenance and reproduction](docs/assets/screenshots/README.md).
+Account features remain disabled on the public staging demo.
+
 ## Release status
 
 The source repository is published as WordX v1.0.0. A public guest-first staging demo is available at [wordx-staging.vercel.app](https://wordx-staging.vercel.app). Classic, Quick Rush, Daily Challenge, and Daily Practice are playable there without an account. Account features are temporarily disabled on the public staging demo.
@@ -83,10 +99,6 @@ Coverage includes Turkish/English gameplay, recovery, accessibility and narrow l
 Passwords, sessions, verification/reset tokens, and rate limiting are owned by Better Auth. Daily state is HMAC-signed and does not include answers. Resend callbacks verify the exact signed raw body and retain only bounded delivery metadata. Operational logs recursively redact sensitive fields; metrics remain behind an unconfigured adapter. Account exports are streamed and account deletion cascades owned data.
 
 Runbooks cover [retention](docs/operations/retention.md), [backup and restore](docs/operations/backup-and-restore.md), [database migrations](docs/operations/database-migrations.md), [incidents](docs/operations/incidents.md), [secret rotation](docs/operations/secret-rotation.md), and [future staging](docs/operations/staging-deployment.md).
-
-## Screenshots
-
-No screenshots are committed for v1.0.0. This avoids presenting synthetic account data as product data and avoids committing browser-test artifacts. Future documentation screenshots must come from deterministic local states, contain no email address, token, secret, local path, or debugging UI, and be stored under `docs/assets/screenshots/`.
 
 ## Deployment requirements and limitations
 

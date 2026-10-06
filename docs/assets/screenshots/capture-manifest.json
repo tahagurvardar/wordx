@@ -1,0 +1,56 @@
+{
+  "applicationVersion": "1.0.0",
+  "mode": "local guest-only production build",
+  "captures": [
+    {
+      "file": "landing-en.png",
+      "route": "/en",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "seed": null,
+      "state": "real guest interface; seeded gameplay with paused browser clock",
+      "errors": [],
+      "sha256": "f7c5e78d4ade5d8ed590f8b6514a9f2432ce6559832872996c682fec608e0c75"
+    },
+    {
+      "file": "classic-en.png",
+      "route": "/en/play?seed=portfolio-v1",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "seed": "portfolio-v1",
+      "state": "real guest interface; seeded gameplay with paused browser clock",
+      "errors": [],
+      "sha256": "6342cbad1bdbb1c2696633b71b5d9e89f663f8ed9b4ed53895b6d437dcd038f5"
+    },
+    {
+      "file": "quick-rush-en.png",
+      "route": "/en/play?seed=portfolio-v1",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "seed": "portfolio-v1",
+      "state": "real guest interface; seeded gameplay with paused browser clock",
+      "errors": [],
+      "sha256": "d06f7cafcff9c722a9f1c723ec1f34c9a8199df9616a085076968752c7d6bf2e"
+    },
+    {
+      "file": "daily-challenge-en.png",
+      "route": "/en/daily",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "seed": null,
+      "state": "real guest interface; seeded gameplay with paused browser clock",
+      "errors": [],
+      "sha256": "aa1c497567a1f41773c389ed790467c724e9871a22e1762ed2a15b17f3d5040e"
+    }
+  ],
+  "dailyBoundary": "Daily Challenge uses the real server UTC date and official content selection; its date and word may change on a later capture.",
+  "privacy": "No account, database, email or production user data. No mocked API responses or modified product DOM."
+}
