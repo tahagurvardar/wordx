@@ -183,6 +183,8 @@ export interface Dictionary {
     signInIntro: string;
     signUpTitle: string;
     signUpIntro: string;
+    checkEmail: string;
+    signUpVerificationHelp: string;
     email: string;
     password: string;
     confirmPassword: string;
@@ -558,6 +560,8 @@ const en: Dictionary = {
   account: {
     signInTitle: "Welcome back", signInIntro: "Sign in to keep completed games and Daily progress across devices.",
     signUpTitle: "Create your account", signUpIntro: "Accounts are optional. Guest play remains available without registration.",
+    checkEmail: "Check your email",
+    signUpVerificationHelp: "Open the verification link in your email, then sign in. If you already verified this address, you can sign in now.",
     email: "Email", password: "Password", confirmPassword: "Confirm password", signIn: "Sign in", createAccount: "Create account",
     accountCreated: "Account created.", invalidCredentials: "Email or password is incorrect.", validationError: "Check the highlighted fields.",
     passwordMismatch: "Passwords do not match.", passwordPolicy: "Use 12–128 characters with uppercase, lowercase, and a number.",
@@ -823,6 +827,8 @@ const tr: Dictionary = {
   account: {
     signInTitle: "Tekrar hoş geldin", signInIntro: "Tamamlanan oyunları ve Günlük ilerlemeyi cihazlar arasında saklamak için giriş yap.",
     signUpTitle: "Hesabını oluştur", signUpIntro: "Hesap isteğe bağlıdır. Kayıt olmadan misafir olarak oynamaya devam edebilirsin.",
+    checkEmail: "E-postanı kontrol et",
+    signUpVerificationHelp: "E-postandaki doğrulama bağlantısını aç, ardından giriş yap. Bu adresi daha önce doğruladıysan şimdi giriş yapabilirsin.",
     email: "E-posta", password: "Parola", confirmPassword: "Parolayı doğrula", signIn: "Giriş yap", createAccount: "Hesap oluştur",
     accountCreated: "Hesap oluşturuldu.", invalidCredentials: "E-posta veya parola yanlış.", validationError: "İşaretli alanları kontrol et.",
     passwordMismatch: "Parolalar eşleşmiyor.", passwordPolicy: "Büyük harf, küçük harf ve sayı içeren 12–128 karakter kullan.",

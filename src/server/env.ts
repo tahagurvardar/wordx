@@ -11,6 +11,7 @@ export interface ServerEnvironment {
   classification: z.infer<typeof environmentSchema>;
   nodeEnv: string;
   publicAccountsEnabled: boolean;
+  requireEmailVerification: boolean;
   databaseUrl?: string;
   betterAuthSecret?: string;
   betterAuthUrl: string;
@@ -56,6 +57,7 @@ export function readServerEnvironment(source: Partial<NodeJS.ProcessEnv> = proce
     classification,
     nodeEnv: source.NODE_ENV ?? "development",
     publicAccountsEnabled,
+    requireEmailVerification: productionLike || booleanSchema.parse(source.WORDX_REQUIRE_EMAIL_VERIFICATION ?? "false") === "true",
     databaseUrl: optional(source.DATABASE_URL),
     betterAuthSecret: optional(source.BETTER_AUTH_SECRET),
     betterAuthUrl,

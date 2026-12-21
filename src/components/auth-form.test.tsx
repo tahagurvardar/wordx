@@ -6,7 +6,47 @@ import { getDictionary } from "@/i18n/dictionaries";
 
 afterEach(() => vi.unstubAllGlobals());
 
+async function submitRegistration(locale: "en" | "tr", session: Response) {
+  const user = userEvent.setup();
+  const requests: string[] = [];
+  const email = "player@example.test";
+  vi.stubGlobal("fetch", async (url: string) => {
+    requests.push(url);
+    if (url === "/api/auth/sign-up/email") {
+      return Response.json({ token: null, user: { id: "new-user", email, emailVerified: false } });
+    }
+    if (url === "/api/auth/get-session") return session;
+    throw new Error("Unexpected request after registration");
+  });
+  const copy = getDictionary(locale).account;
+  render(<AuthForm locale={locale} mode="sign-up" copy={copy} />);
+  await user.type(screen.getByLabelText(copy.email), email);
+  await user.type(screen.getByLabelText(copy.password, { exact: true }), "SecureWordX123");
+  await user.type(screen.getByLabelText(copy.confirmPassword), "SecureWordX123");
+  await user.click(screen.getByRole("button", { name: copy.createAccount }));
+  return requests;
+}
+
 describe("localized account forms", () => {
+  it.each([
+    ["en", /check your email/i, /verification link/i, "Sign in"],
+    ["tr", /E-postanı kontrol et/, /doğrulama bağlantısı/, "Giriş yap"],
+  ] as const)("guides %s users through verification without resubmitting credentials", async (locale, title, hint, signIn) => {
+    const requests = await submitRegistration(locale, Response.json(null));
+    expect(requests).toEqual(["/api/auth/sign-up/email", "/api/auth/get-session"]);
+    expect(await screen.findByRole("heading", { name: title })).toHaveFocus();
+    expect(screen.getByText(hint)).toBeVisible();
+    expect(screen.getByRole("link", { name: signIn })).toHaveAttribute("href", `/${locale}/sign-in`);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(getDictionary(locale).account.password)).not.toBeInTheDocument();
+  });
+
+  it("does not label failed session reads as verification or retry the password", async () => {
+    const requests = await submitRegistration("en", new Response(null, { status: 503 }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(getDictionary("en").account.unavailable);
+    expect(requests).toEqual(["/api/auth/sign-up/email", "/api/auth/get-session"]);
+  });
+
   it.each(["en", "tr"] as const)("renders and validates the %s sign-up form", async (locale) => {
     const user = userEvent.setup();
     const fetch = vi.fn();

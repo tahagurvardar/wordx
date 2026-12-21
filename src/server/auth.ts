@@ -49,8 +49,8 @@ function createWordXAuth() {
         enabled: true,
         minPasswordLength: 12,
         maxPasswordLength: 128,
-        autoSignIn: !secureCookies,
-        requireEmailVerification: secureCookies,
+        autoSignIn: !environment.requireEmailVerification,
+        requireEmailVerification: environment.requireEmailVerification,
         resetPasswordTokenExpiresIn: 3_600,
         revokeSessionsOnPasswordReset: true,
         async sendResetPassword({ user, url }) {

@@ -17,6 +17,17 @@ describe("request boundaries", () => {
     await expect(boundedJson(request("{}", { "content-type": "text/plain" }))).rejects.toMatchObject({ status: 415 });
     await expect(boundedJson(request("{"))).rejects.toMatchObject({ status: 400 });
   });
+  it("can require verification in capture tests and never disables it in live environments", () => {
+    expect(readServerEnvironment({ WORDX_ENVIRONMENT: "test" }).requireEmailVerification).toBe(false);
+    expect(readServerEnvironment({ WORDX_ENVIRONMENT: "test", WORDX_REQUIRE_EMAIL_VERIFICATION: "true" }).requireEmailVerification).toBe(true);
+    for (const classification of ["production", "staging"]) {
+      expect(readServerEnvironment({
+        WORDX_ENVIRONMENT: classification, WORDX_PUBLIC_ACCOUNTS_ENABLED: "false",
+        WORDX_PUBLIC_URL: "https://isolated.example", WORDX_SESSION_SECRET: "a".repeat(32),
+        WORDX_REQUIRE_EMAIL_VERIFICATION: "false",
+      }).requireEmailVerification).toBe(true);
+    }
+  });
   it("requires a classification and rejects preview inheritance and live test controls", () => {
     expect(() => readServerEnvironment({ NODE_ENV: "production" })).toThrow("Explicit");
     const preview = { WORDX_ENVIRONMENT: "preview", WORDX_PUBLIC_ACCOUNTS_ENABLED: "false",
