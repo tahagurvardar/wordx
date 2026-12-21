@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { BRAND } from "@/config/brand";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -14,13 +15,30 @@ interface SiteHeaderProps {
 
 function AccountNavigation({ locale, dictionary }: Pick<SiteHeaderProps, "locale" | "dictionary">) {
   const { data: session, isPending } = authClient.useSession();
-  if (isPending) return null;
-  return session ? (
+  const lock = useRef(false);
+  const [status, setStatus] = useState<"idle" | "pending" | "failed">("idle");
+  const pending = status === "pending";
+  async function signOut() {
+    if (lock.current) return;
+    lock.current = true;
+    setStatus("pending");
+    try {
+      const response = await authClient.signOut();
+      if (response.error || !response.data?.success) throw new Error("Sign-out failed");
+      window.location.replace(`/${locale}`);
+    } catch {
+      lock.current = false;
+      setStatus("failed");
+    }
+  }
+  if (isPending && !pending) return null;
+  return session || pending ? (
     <>
       <Link href={`/${locale}/account`}>{dictionary.navigation.account}</Link>
-      <button className="nav-button" type="button" onClick={() => void authClient.signOut({ fetchOptions: { onSuccess: () => { window.location.href = `/${locale}`; } } })}>
-        {dictionary.navigation.signOut}
+      <button className="nav-button" type="button" disabled={pending} aria-busy={pending} onClick={signOut}>
+        {pending ? dictionary.navigation.signingOut : dictionary.navigation.signOut}
       </button>
+      {status === "failed" && <span role="alert">{dictionary.navigation.signOutError}</span>}
     </>
   ) : (
     <>

@@ -1,14 +1,31 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
 import { developmentWords } from "../src/content/fixtures";
 import { selectClassicWordsFromSeed } from "../src/domain/selection";
 import { selectQuickRushWordsFromSeed } from "../src/domain/selection";
+
+async function signOutAndCheckGuest(page: Page, locale: "tr" | "en") {
+  const tr = locale === "tr";
+  const response = page.waitForResponse(r => r.url().endsWith("/api/auth/sign-out") && r.request().method() === "POST");
+  await page.getByRole("button", { name: tr ? "Çıkış yap" : "Sign out" }).click();
+  expect((await response).ok()).toBe(true);
+  await expect(page).toHaveURL(`/${locale}`);
+  const session = await page.request.get("/api/auth/get-session");
+  expect(session.ok()).toBe(true);
+  expect(await session.json()).toBeNull();
+  const link = page.getByRole("navigation").getByRole("link", { name: tr ? "Giriş yap" : "Sign in", exact: true });
+  await expect(link).toBeVisible();
+  return link;
+}
 
 test("protected account redirects, registration signs in, and sign-out restores guest navigation", async ({ page }) => {
   await page.goto("/en/account");
   await expect(page).toHaveURL(/\/en\/sign-in\?returnTo=/);
   await page.getByRole("link", { name: "Create account" }).last().click();
-  await page.waitForLoadState("networkidle");
+  await expect(page).toHaveURL("/en/sign-up");
+  await expect(page.locator("#confirmPassword")).toBeEditable();
+  await expect(page.locator("#email")).toBeEditable();
   await page.getByLabel("Email").fill("browser-auth@example.test");
   await page.locator("#password").fill("SecureWordX123");
   await page.locator("#confirmPassword").fill("SecureWordX123");
@@ -21,14 +38,15 @@ test("protected account redirects, registration signs in, and sign-out restores 
   const sessionResponse = await page.request.get("/api/auth/get-session");
   expect((await sessionResponse.json() as { user?: { email?: string } }).user?.email).toBe("browser-auth@example.test");
   await expect(page.getByText("browser-auth@example.test")).toBeVisible();
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  await signOutAndCheckGuest(page, "en");
+  await page.goto("/en/account/privacy");
+  await expect(page).toHaveURL(/\/en\/sign-in\?returnTo=/);
 });
 
 test("a signed-in Classic completion appears in account history", async ({ page }) => {
   const email = "browser-progress@example.test";
   await page.goto("/en/sign-up");
-  await page.waitForLoadState("networkidle");
+  await expect(page.locator("#email")).toBeEditable();
   await page.getByLabel("Email").fill(email);
   await page.locator("#password").fill("SecureWordX123");
   await page.locator("#confirmPassword").fill("SecureWordX123");
@@ -67,26 +85,29 @@ test("account forms remain accessible at a narrow viewport", async ({ page }) =>
 });
 
 test("Turkish registration, sign-out, and sign-in return to the private account", async ({ page }) => {
-  const email = "browser-turkish@example.test";
+  const email = `browser-tr-${randomUUID()}@example.test`;
   await page.goto("/tr/sign-up");
-  await page.waitForLoadState("networkidle");
+  await expect(page.locator("#email")).toBeEditable();
   await page.getByLabel("E-posta").fill(email);
   await page.locator("#password").fill("SecureWordX123");
   await page.locator("#confirmPassword").fill("SecureWordX123");
   await page.getByRole("button", { name: "Hesap oluştur" }).click();
   await expect(page.getByRole("heading", { name: "Hesabın" })).toBeVisible();
-  await page.getByRole("button", { name: "Çıkış yap" }).click();
-  await page.goto("/tr/sign-in");
-  await page.waitForLoadState("networkidle");
+  const link = await signOutAndCheckGuest(page, "tr");
+  await link.click();
+  await expect(page).toHaveURL("/tr/sign-in");
+  await expect(page.locator("#email")).toBeEditable();
   await page.getByLabel("E-posta").fill(email);
   await page.locator("#password").fill("SecureWordX123");
   await page.getByRole("button", { name: "Giriş yap" }).click();
   await expect(page.getByRole("heading", { name: "Hesabın" })).toBeVisible();
+  await expect(page).toHaveURL("/tr/account");
+  expect((await (await page.request.get("/api/auth/get-session")).json()).user.email).toBe(email);
 });
 
 test("a signed-in Quick Rush completion appears in account history", async ({ page }) => {
   await page.goto("/en/sign-up");
-  await page.waitForLoadState("networkidle");
+  await expect(page.locator("#email")).toBeEditable();
   await page.getByLabel("Email").fill("browser-quick-progress@example.test");
   await page.locator("#password").fill("SecureWordX123");
   await page.locator("#confirmPassword").fill("SecureWordX123");

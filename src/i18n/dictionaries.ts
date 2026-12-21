@@ -12,6 +12,8 @@ export interface Dictionary {
     createAccount: string;
     account: string;
     signOut: string;
+    signingOut: string;
+    signOutError: string;
   };
   landing: {
     eyebrow: string;
@@ -369,6 +371,8 @@ const en: Dictionary = {
     createAccount: "Create account",
     account: "Account",
     signOut: "Sign out",
+    signingOut: "Signing out…",
+    signOutError: "Could not sign out. Try again.",
   },
   landing: {
     eyebrow: "An original bilingual word puzzle",
@@ -632,6 +636,8 @@ const tr: Dictionary = {
     createAccount: "Hesap oluştur",
     account: "Hesap",
     signOut: "Çıkış yap",
+    signingOut: "Çıkış yapılıyor…",
+    signOutError: "Çıkış yapılamadı. Tekrar dene.",
   },
   landing: {
     eyebrow: "Özgün ve iki dilli bir kelime bulmacası",
