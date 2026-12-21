@@ -119,12 +119,16 @@ export class ProgressionService {
       missingAchievements: eligible.filter((key) => !unlocked.has(key)) };
   }
 
-  async rebuild(userId: string, apply: boolean) {
+  async rebuild(userId: string, apply: boolean, repairLimit?: number) {
+    if (repairLimit !== undefined && (!Number.isSafeInteger(repairLimit) || repairLimit < 0)) {
+      throw new RangeError("Invalid repair limit");
+    }
     const before = await this.reconcile(userId);
+    const planned = before.missingSources.slice(0, repairLimit);
     if (apply) {
-      for (const source of before.missingSources) await this.process(userId, source.sourceType, source.sourceId);
+      for (const source of planned) await this.process(userId, source.sourceType, source.sourceId);
       await this.prisma.$transaction((tx) => unlockEligible(tx, userId));
     }
-    return { before, after: apply ? await this.reconcile(userId) : before, applied: apply };
+    return { before, after: apply ? await this.reconcile(userId) : before, applied: apply, plannedRepairs: planned.length };
   }
 }
