@@ -23,8 +23,9 @@ export class InMemoryTransactionalEmailService extends RenderingEmailService {
 
 export class DevelopmentCaptureEmailService extends InMemoryTransactionalEmailService {
   protected override async deliver(purpose: EmailPurpose, request: EmailRequest) {
+    if (!["test","local"].includes(this.environment.classification)) throw new Error("Email capture is disabled.");
     await super.deliver(purpose, request);
-    logger.info({ event: "email_captured", operation: purpose, recipientDomain: request.to.split("@")[1] ?? "invalid" });
+    logger.info({ event: "email_captured", operation: purpose });
   }
 }
 

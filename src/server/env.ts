@@ -31,8 +31,19 @@ function assertHttps(name: string, value: string) {
 }
 
 export function readServerEnvironment(source: Partial<NodeJS.ProcessEnv> = process.env): ServerEnvironment {
+  if (source.NODE_ENV === "production" && !source.WORDX_ENVIRONMENT) {
+    throw new OperationalError("CONFIGURATION", "Explicit WORDX_ENVIRONMENT is required for production builds and runtime.");
+  }
   const classification = environmentSchema.parse(source.WORDX_ENVIRONMENT ?? (source.NODE_ENV === "test" ? "test" : "local"));
-  const productionLike = classification === "production" || classification === "staging";
+  const productionLike = ["production","staging","preview"].includes(classification);
+  if ((source.VERCEL_ENV === "preview" && classification !== "preview") ||
+      (source.VERCEL_ENV === "production" && !["production","staging"].includes(classification))) {
+    throw new OperationalError("CONFIGURATION", "Deployment classification mismatch.");
+  }
+  if (classification !== "test" && Object.entries(source).some(([key, value]) =>
+    value && (/^NEXT_PUBLIC_WORDX_TEST_/.test(key) || ["WORDX_ENABLE_TEST_CLOCK", "NEXT_PUBLIC_WORDX_BROWSER_TEST", "WORDX_ALLOW_INSECURE_TEST_COOKIES"].includes(key)))) {
+    throw new OperationalError("CONFIGURATION", "Test flags are forbidden outside tests.");
+  }
   const publicAccountsValue = optional(source.WORDX_PUBLIC_ACCOUNTS_ENABLED);
   if (productionLike && !publicAccountsValue) {
     throw new OperationalError("CONFIGURATION", "WORDX_PUBLIC_ACCOUNTS_ENABLED must be explicit in production-like environments.");
@@ -59,12 +70,18 @@ export function readServerEnvironment(source: Partial<NodeJS.ProcessEnv> = proce
     allowInsecureTestCookies: source.WORDX_ALLOW_INSECURE_TEST_COOKIES === "1",
   };
   if (productionLike) {
+    if (classification === "preview" && publicAccountsEnabled) {
+      throw new OperationalError("CONFIGURATION", "Preview accounts must remain disabled.");
+    }
     assertHttps("WORDX_PUBLIC_URL", publicUrl);
+    if (new URL(publicUrl).origin !== publicUrl || betterAuthUrl !== publicUrl) {
+      throw new OperationalError("CONFIGURATION", "Public and auth origins must match exactly.");
+    }
     assertHttps("BETTER_AUTH_URL", betterAuthUrl);
-    if (!environment.databaseUrl || !environment.betterAuthSecret || !environment.sessionSecret || !environment.cronSecret) {
+    if (!environment.sessionSecret || (publicAccountsEnabled && (!environment.databaseUrl || !environment.betterAuthSecret || !environment.cronSecret))) {
       throw new OperationalError("CONFIGURATION", "Required production server configuration is incomplete.");
     }
-    if ([environment.betterAuthSecret, environment.sessionSecret, environment.cronSecret].some((value) => value!.length < 32)) {
+    if ([environment.betterAuthSecret, environment.sessionSecret, environment.cronSecret].some((value) => value !== undefined && value.length < 32)) {
       throw new OperationalError("CONFIGURATION", "Production server secrets must be at least 32 characters.");
     }
     if (environment.allowInsecureTestCookies) {
@@ -83,6 +100,16 @@ export function readServerEnvironment(source: Partial<NodeJS.ProcessEnv> = proce
     }
     emailAddressSchema.parse(environment.emailFrom.replace(/^.*<([^>]+)>$/, "$1"));
     if (environment.emailReplyTo) emailAddressSchema.parse(environment.emailReplyTo);
+  }
+  if (!productionLike && emailAdapter !== "capture") {
+    throw new OperationalError("CONFIGURATION", "Local and test environments require capture.");
+  }
+  if (!productionLike && source.NODE_ENV === "production" &&
+      !["127.0.0.1","localhost","[::1]"].includes(new URL(publicUrl).hostname)) {
+    throw new OperationalError("CONFIGURATION", "Local builds require a loopback origin.");
+  }
+  if (classification === "preview" && (environment.databaseUrl || environment.resendApiKey || environment.cronSecret)) {
+    throw new OperationalError("CONFIGURATION", "Preview must not inherit database, email or maintenance credentials.");
   }
   return environment;
 }

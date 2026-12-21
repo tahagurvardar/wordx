@@ -49,8 +49,8 @@ function createWordXAuth() {
         enabled: true,
         minPasswordLength: 12,
         maxPasswordLength: 128,
-        autoSignIn: true,
-        requireEmailVerification: false,
+        autoSignIn: !secureCookies,
+        requireEmailVerification: secureCookies,
         resetPasswordTokenExpiresIn: 3_600,
         revokeSessionsOnPasswordReset: true,
         async sendResetPassword({ user, url }) {
@@ -70,7 +70,7 @@ function createWordXAuth() {
       user: {
         additionalFields: {
           role: { type: "string", required: true, defaultValue: "USER", input: false },
-          preferredLocale: { type: "string", required: false, input: false },
+          preferredLocale: { type: ["TR", "EN"] as const, required: false, input: true },
         },
       },
       rateLimit: {

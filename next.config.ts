@@ -1,5 +1,9 @@
 import type { NextConfig } from "next";
 
+import { readServerEnvironment } from "./src/server/env";
+
+readServerEnvironment();
+
 const nextConfig: NextConfig = {
   turbopack: {
     root: process.cwd(),
@@ -14,7 +18,7 @@ const nextConfig: NextConfig = {
     ];
     return [
       { source: "/:path*", headers: securityHeaders },
-      { source: "/api/auth/:path*", headers: [{ key: "Cache-Control", value: "no-store, private" }] },
+      { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "no-store, private" }] },
       { source: "/api/account/:path*", headers: [{ key: "Cache-Control", value: "no-store, private" }] },
       { source: "/:locale/account/:path*", headers: [{ key: "Cache-Control", value: "no-store, private" }] },
     ];

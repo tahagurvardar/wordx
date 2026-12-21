@@ -40,7 +40,7 @@ export function AuthForm({ locale, mode, copy, returnTo }: { locale: SupportedLo
         method: "POST",
         credentials: "include",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email: parsed.data.email, password: parsed.data.password, ...(mode === "sign-up" ? { name: parsed.data.email.split("@")[0] } : {}) }),
+        body: JSON.stringify({ email: parsed.data.email, password: parsed.data.password, ...(mode === "sign-up" ? { name: parsed.data.email.split("@")[0], preferredLocale: locale === "tr" ? "TR" : "EN" } : {}) }),
       });
       await response.json().catch(() => null);
       if (!response.ok) {
