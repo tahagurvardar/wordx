@@ -65,13 +65,13 @@ export function selectDailyWords(
   entries: readonly DailyWordEntry[],
   locale: SupportedLocale,
   date: Date,
+  config: { rounds: number; contentVersion: string; rulesVersion: string; challengeEpoch: string } = GAME_CONFIG.daily,
 ): DailySelection {
-  const config = GAME_CONFIG.daily;
   const ids = entries
     .filter((entry) => entry.active && entry.language === locale && entry.contentVersion === config.contentVersion)
     .map((entry) => entry.id)
     .sort((left, right) => left.localeCompare(right));
-  if (ids.length < config.rounds) {
+  if (!Number.isInteger(config.rounds) || config.rounds < 1 || ids.length < config.rounds || ids.length % config.rounds || new Set(ids).size !== ids.length) {
     throw new DailySelectionError(`Daily pool needs at least ${config.rounds} active ${locale} words.`);
   }
 
