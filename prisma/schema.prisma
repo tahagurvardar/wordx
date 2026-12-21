@@ -80,6 +80,7 @@ enum AchievementKey {
 }
 
 model User {
+  playSessions     PlaySession[]
   id               String                   @id @default(cuid())
   name             String
   email            String                   @unique
@@ -297,7 +298,28 @@ model DailyChallengeWord {
   @@index([wordId])
 }
 
+model PlaySession {
+  id             String    @id @default(uuid())
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId         String
+  language       Language
+  mode           GameMode
+  seed           String
+  day            DateTime? @db.Date
+  rulesVersion   String
+  contentVersion String
+  state          Json
+  revision       Int       @default(0)
+  createdAt      DateTime  @default(now())
+  completedAt    DateTime?
+  expiresAt      DateTime
+
+  @@unique([userId, language, day])
+  @@index([userId, mode, language, completedAt])
+}
+
 model ClassicGameResult {
+  verified         Boolean              @default(false)
   id               String               @id @default(cuid())
   user             User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId           String
@@ -356,6 +378,7 @@ model ClassicRoundResult {
 }
 
 model QuickRushGameResult {
+  verified         Boolean               @default(false)
   id               String                @id @default(cuid())
   user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId           String
@@ -404,6 +427,7 @@ model QuickRushWordResult {
 }
 
 model DailyAttempt {
+  verified         Boolean             @default(false)
   id               String              @id @default(cuid())
   user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId           String
@@ -456,6 +480,7 @@ model DailyAttemptRound {
 }
 
 model ProgressionLedgerEntry {
+  verified   Boolean               @default(false)
   id         String                @id @default(cuid())
   user       User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId     String
@@ -471,6 +496,7 @@ model ProgressionLedgerEntry {
 }
 
 model AchievementUnlock {
+  verified   Boolean        @default(false)
   id         String         @id @default(cuid())
   user       User           @relation(fields: [userId], references: [id], onDelete: Cascade)
   userId     String

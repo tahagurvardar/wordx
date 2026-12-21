@@ -34,9 +34,9 @@ export class AccountService {
   async overview(userId: string) {
     const [user, classic, quick, daily] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, emailVerified: true, createdAt: true, preferredLocale: true } }),
-      this.prisma.classicGameResult.aggregate({ where: { userId }, _count: true, _max: { score: true } }),
-      this.prisma.quickRushGameResult.aggregate({ where: { userId }, _count: true, _max: { score: true } }),
-      this.prisma.dailyAttempt.findMany({ where: { userId }, orderBy: { date: "asc" }, select: { date: true, language: true } }),
+      this.prisma.classicGameResult.aggregate({ where: { userId, verified: true }, _count: true, _max: { score: true } }),
+      this.prisma.quickRushGameResult.aggregate({ where: { userId, verified: true }, _count: true, _max: { score: true } }),
+      this.prisma.dailyAttempt.findMany({ where: { userId, verified: true }, orderBy: { date: "asc" }, select: { date: true, language: true } }),
     ]);
     const streak = (target: Language) => calculateStreaks(daily.filter((entry) => entry.language === target).map((entry) => entry.date));
     const tr = streak("TR");

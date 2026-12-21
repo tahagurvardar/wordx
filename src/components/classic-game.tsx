@@ -27,6 +27,7 @@ import {
 import type { SupportedLocale, WordEntry } from "@/domain/types";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { validateAnswer } from "@/domain/normalization";
+import { VerifiedGame } from "./verified-game";
 import { QuickRushGame } from "@/components/quick-rush-game";
 
 const STORAGE_PREFIX = "wordx:classic:v1";
@@ -84,10 +85,12 @@ function outcomeText(result: ClassicRoundResult, dictionary: Dictionary["classic
 export function ClassicGame({
   dictionary,
   locale,
+  signedIn = false,
   publicAccountsEnabled = true,
 }: {
   dictionary: Dictionary;
   locale: SupportedLocale;
+  signedIn?: boolean;
   publicAccountsEnabled?: boolean;
 }) {
   const [state, dispatch] = useReducer(
@@ -95,6 +98,7 @@ export function ClassicGame({
       transitionClassic(current, action, developmentWords),
     createIdleClassicState(locale),
   );
+  const [official, setOfficial] = useState<"CLASSIC" | "QUICK_RUSH" | null>(null);
   const [guess, setGuess] = useState("");
   const [riskConfirmation, setRiskConfirmation] = useState(false);
   const [showQuickRush, setShowQuickRush] = useState(false);
@@ -228,6 +232,8 @@ export function ClassicGame({
           ? dictionary.classic.timerTen
           : "";
 
+  if (official) return <VerifiedGame locale={locale} mode={official} dictionary={dictionary} onReturn={() => setOfficial(null)} />;
+
   if (showQuickRush && state.phase === "idle") {
     return (
       <QuickRushGame
@@ -240,7 +246,7 @@ export function ClassicGame({
     );
   }
 
-  if (recovery && !ignoreStoredSession && state.phase === "idle") {
+  if (!signedIn && recovery && !ignoreStoredSession && state.phase === "idle") {
     return (
       <main className="inner-page shell classic-shell">
         <section className="recovery-panel" role="dialog" aria-labelledby="recovery-title">
@@ -281,14 +287,14 @@ export function ClassicGame({
             <h2>{dictionary.landing.modes.classic.name}</h2>
             <p>{dictionary.play.classicDescription}</p>
             <ul>{dictionary.play.classicDetails.map((detail) => <li key={detail}>{detail}</li>)}</ul>
-            <button className="button button-primary mode-action" onClick={() => startGame()}>{dictionary.play.startClassic}</button>
+            <button className="button button-primary mode-action" onClick={() => signedIn ? setOfficial("CLASSIC") : startGame()}>{dictionary.play.startClassic}</button>
           </article>
           <article className="selection-card selection-card-accent">
             <div className="selection-topline"><span className="selection-number">02</span><span className="status-badge">{dictionary.play.comingNext}</span></div>
             <h2>{dictionary.landing.modes.quickRush.name}</h2>
             <p>{dictionary.play.quickRushDescription}</p>
             <ul>{dictionary.play.quickRushDetails.map((detail) => <li key={detail}>{detail}</li>)}</ul>
-            <button className="button button-primary mode-action" onClick={() => setShowQuickRush(true)}>{dictionary.play.startQuickRush}</button>
+            <button className="button button-primary mode-action" onClick={() => signedIn ? setOfficial("QUICK_RUSH") : setShowQuickRush(true)}>{dictionary.play.startQuickRush}</button>
           </article>
           <article className="selection-card selection-card-accent">
             <div className="selection-topline"><span className="selection-number">03</span><span className="status-badge">{dictionary.play.availableNext}</span></div>

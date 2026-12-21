@@ -81,6 +81,7 @@ export class PrismaDailyProgressRepository implements DailyProgressRepository {
       await this.prisma.$transaction(async (tx) => {
         const attempt = await tx.dailyAttempt.create({ data: {
         ...identity,
+        verified: source === DailyAttemptSource.SERVER_PLAY,
         idempotencyKey: `daily:${record.date}:${record.locale}:${challengeVersion(record)}`,
         challengeNumber: record.challengeNumber,
         rulesVersion: record.rulesVersion,
@@ -118,7 +119,7 @@ export class PrismaDailyProgressRepository implements DailyProgressRepository {
         const attempt = await this.prisma.dailyAttempt.findUniqueOrThrow({
           where: { userId_date_language_challengeVersion: identity },
         });
-        if (source === DailyAttemptSource.SERVER_PLAY && attempt.source === DailyAttemptSource.SERVER_PLAY) {
+        if (source === DailyAttemptSource.SERVER_PLAY && attempt.source === DailyAttemptSource.SERVER_PLAY && attempt.verified) {
           await this.prisma.$transaction((tx) => processProgressionTx(tx, this.userId, "DAILY_CHALLENGE", attempt.id));
         }
         return { created: false };

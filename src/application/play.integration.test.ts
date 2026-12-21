@@ -1,0 +1,85 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { getPrisma } from "@/server/database";
+import { developmentWords } from "@/content/fixtures";
+import { PlayConflict, PlayService, type PlayView } from "./play-service";
+
+const db = getPrisma();
+let now = Date.parse("2026-12-20T00:00:00Z");
+const service = new PlayService(db, () => now);
+let userId: string;
+const begin = (mode = "CLASSIC") => service.execute(userId, { type: "START", mode, locale: "en" });
+const act = ({ id, revision }: PlayView, type: string, guess?: string) =>
+  service.execute(userId, { id, revision, type, ...(guess ? { guess } : {}) });
+const answer = (view: PlayView) => developmentWords.find(w => w.clue === view.word!.clue)!.answerDisplay;
+const resume = ({ id }: PlayView) => service.execute(userId, { type: "RESUME", id });
+
+beforeEach(async () => {
+  if (process.env.WORDX_ENVIRONMENT !== "test" || process.env.WORDX_TEST_DATABASE_URL !== process.env.DATABASE_URL) throw Error("Test DB required");
+  const email = "official-play@example.test";
+  await db.user.deleteMany({ where: { email } });
+  userId = (await db.user.create({ data: { name: "Synthetic", email } })).id;
+});
+afterAll(() => db.$disconnect());
+
+describe("server-owned play", () => {
+  it("does not disclose the seed or active solution and rejects forged requests, foreign owners and stale actions", async () => {
+    const [first, duplicate] = await Promise.all([begin(), begin()]);
+    expect(first.id).toBe(duplicate.id);
+    expect(first).not.toHaveProperty("seed");
+    expect(JSON.stringify(first)).not.toContain(answer(first));
+    const { id, revision } = first;
+    for (const extra of [{ score: 10 }, { outcome: "correct" }, { nowMs: now + 1e6 }, { idempotencyKey: crypto.randomUUID() }, { snapshot: "{}" }]) {
+      await expect(service.execute(userId, { id, revision, type: "REVEAL", ...extra })).rejects.toThrow();
+    }
+    await expect(service.execute("foreign", { id, type: "RESUME" })).rejects.toThrow(PlayConflict);
+    await expect(act(first, "SKIP")).rejects.toThrow(PlayConflict);
+    const race = await Promise.allSettled([act(first, "FREEZE"), act(first, "FREEZE")]);
+    expect(race.filter(x => x.status === "fulfilled")).toHaveLength(1);
+    const next = await resume(first);
+    expect(next.deadline).toBe(first.deadline! + 5000);
+    await expect(act(first, "REVEAL")).rejects.toThrow(PlayConflict);
+    await expect(act(next, "FREEZE")).rejects.toThrow(PlayConflict);
+    const risk = await act(next, "ACTIVATE_RISK");
+    await expect(act(risk, "REVEAL")).rejects.toThrow(PlayConflict);
+    expect((await act(risk, "SUBMIT_GUESS", "wrongguess")).results[0].outcome).toBe("risk_failed");
+  });
+
+  it("uses the stored deadline on reconnect and rejects mismatched versions or expired sessions", async () => {
+    const first = await begin();
+    now = first.deadline!;
+    expect((await act(first, "SUBMIT_GUESS", answer(first))).results[0].outcome).toBe("timed_out");
+    await db.playSession.update({ where: { id: first.id }, data: { contentVersion: "retired" } });
+    await expect(resume(first)).rejects.toThrow(PlayConflict);
+    const rush = await begin("QUICK_RUSH");
+    await expect(act(rush, "REVEAL")).rejects.toThrow(PlayConflict);
+    now = rush.deadline!;
+    expect((await resume(rush)).phase).toBe("completed");
+    now += 86_400_000;
+    await expect(resume(rush)).rejects.toThrow(PlayConflict);
+  });
+
+  it("finalizes a perfect Classic and Rush once each with verified ledger and achievements", async () => {
+    let classic = await begin();
+    for (let i = 0; i < 10; i++) {
+      classic = await act(classic, "SUBMIT_GUESS", answer(classic));
+      if (i < 9) classic = await act(classic, "ADVANCE");
+    }
+    const finish = await Promise.allSettled([act(classic,"ADVANCE"),act(classic,"ADVANCE")]);
+    expect(finish.filter(r => r.status === "fulfilled")).toHaveLength(1);
+    expect((await resume(classic)).phase).toBe("completed");
+    let rush = await begin("QUICK_RUSH");
+    for (let i = 0; i < rush.count; i++) {
+      rush = await act(rush, "SUBMIT_GUESS", answer(rush));
+      now += 700;
+      rush = await resume(rush);
+    }
+    expect(rush.phase).toBe("completed");
+    expect(await db.classicGameResult.count({ where: { userId, verified: true } })).toBe(1);
+    expect(await db.quickRushGameResult.count({ where: { userId, verified: true } })).toBe(1);
+    expect(await db.progressionLedgerEntry.count({ where: { userId, verified: true } })).toBe(2);
+    const achievements = new Set((await db.achievementUnlock.findMany({ where: { userId } })).map(item => item.key));
+    expect(achievements.has("FIRST_CLASSIC_COMPLETION")).toBe(true);
+    expect(achievements.has("FIRST_QUICK_RUSH_COMPLETION")).toBe(true);
+    expect(achievements.has("QUICK_RUSH_ALL_WORDS")).toBe(true);
+  });
+});

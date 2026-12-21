@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     const session = await getServerSession(request.headers);
     if (!session) return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });
     const result = await new GameResultService(getPrisma()).saveClassic(session.user.id, await request.json());
-    return NextResponse.json({ saved: true, id: result.id });
+    return NextResponse.json({ saved: true, verified: false, id: result.id });
   } catch (error) {
     if (error instanceof ResultValidationError || error instanceof SyntaxError || error instanceof z.ZodError) return NextResponse.json({ error: "INVALID_RESULT" }, { status: 400 });
     logger.error({ event: "classic_persistence_failed", route: "/api/progress/classic", errorCategory: errorCategory(error), retryable: true });

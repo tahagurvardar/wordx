@@ -2,8 +2,16 @@ import AxeBuilder from "@axe-core/playwright";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { developmentWords } from "../src/content/fixtures";
-import { selectClassicWordsFromSeed } from "../src/domain/selection";
-import { selectQuickRushWordsFromSeed } from "../src/domain/selection";
+
+async function solveClue(page: Page) {
+  const clue = await page.locator(".clue-text").innerText();
+  const word = developmentWords.find(entry => entry.language === "en" && entry.clue === clue);
+  expect(word).toBeDefined();
+  const input = page.getByRole("textbox", { name: "Your answer" });
+  await input.fill(word!.answerDisplay);
+  await input.press("Enter");
+  await expect(page.getByText(clue, { exact: true })).toHaveCount(0);
+}
 
 async function signOutAndCheckGuest(page: Page, locale: "tr" | "en") {
   const tr = locale === "tr";
@@ -61,10 +69,8 @@ test("a signed-in Classic completion appears in account history", async ({ page 
   const seed = "signed-in-classic";
   await page.goto(`/en/play?seed=${seed}`);
   await page.getByRole("button", { name: "Start Classic" }).click();
-  for (const [index, word] of selectClassicWordsFromSeed(developmentWords, "en", seed).entries()) {
-    const input = page.getByRole("textbox", { name: "Your answer" });
-    await input.fill(word.answerDisplay);
-    await input.press("Enter");
+  for (let index = 0; index < 10; index++) {
+    await solveClue(page);
     await page.getByRole("button", { name: index === 9 ? "View results" : "Next round" }).click();
   }
   await expect(page.getByText("Progress saved to your account.")).toBeVisible();
@@ -120,12 +126,10 @@ test("a signed-in Quick Rush completion appears in account history", async ({ pa
   const seed = "signed-in-quick-rush";
   await page.goto(`/en/play?seed=${seed}`);
   await page.getByRole("button", { name: "Start Quick Rush" }).click();
-  await page.getByRole("button", { name: "Start Quick Rush" }).click();
-  for (const word of selectQuickRushWordsFromSeed(developmentWords, "en", seed)) {
-    const input = page.getByRole("textbox", { name: "Your answer" });
-    await input.fill(word.answerDisplay);
-    await input.press("Enter");
-    if (word !== selectQuickRushWordsFromSeed(developmentWords, "en", seed).at(-1)) await expect(input).toBeEnabled();
+  const pool = developmentWords.filter(word => word.language === "en" && word.active);
+  for (let index = 0; index < pool.length; index++) {
+    await expect(page.getByRole("textbox", { name: "Your answer" })).toBeEnabled();
+    await solveClue(page);
   }
   await expect(page.getByText("Progress saved to your account.")).toBeVisible();
   await page.goto("/en/account/history?mode=quick-rush&language=en");
