@@ -17,7 +17,7 @@ export function PrivacyControls({ locale, copy }: { locale: SupportedLocale; cop
     const data = new FormData(event.currentTarget);
     try {
       const response = await fetch("/api/account/delete", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: data.get("password") }) });
-      if (response.ok) { window.location.assign(`/${locale}/account-deleted`); return; }
+      if (response.ok) { window.location.replace(`/${locale}/account-deleted`); return; }
       setError(response.status === 400 ? copy.reauthenticationFailed : copy.deleteFailed);
     } catch { setError(copy.deleteFailed); }
     finally { setPending(false); }

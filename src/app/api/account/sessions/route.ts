@@ -1,3 +1,4 @@
+import { boundedJson, RequestError } from "@/server/request";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAuth } from "@/server/auth";
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
     if (!session) return NextResponse.json({ error: "AUTH_REQUIRED" }, { status: 401 });
     const limit = await new DatabaseRateLimiter(getPrisma()).consume(sensitiveRateLimitKey("session-revocation", session.user.id), 10, 300);
     if (!limit.allowed) return NextResponse.json({ error: "RATE_LIMITED" }, { status: 429, headers: { "retry-after": String(limit.retryAfterSeconds) } });
-    const input = inputSchema.parse(await request.json());
+    const input = inputSchema.parse(await boundedJson(request, 2048));
     if (input.action === "revokeOthers") {
       await getAuth().api.revokeOtherSessions({ headers: request.headers });
       return NextResponse.json({ revoked: true });
@@ -28,6 +29,7 @@ export async function POST(request: Request) {
     if (target) await getAuth().api.revokeSession({ headers: request.headers, body: { token: target.token } });
     return NextResponse.json({ revoked: true });
   } catch (error) {
+    if (error instanceof RequestError) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: error.status });
     if (error instanceof z.ZodError || error instanceof SyntaxError) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: 400 });
     return NextResponse.json({ error: "SESSION_ACTION_FAILED" }, { status: 503 });
   }

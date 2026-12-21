@@ -11,11 +11,14 @@ import { getPrisma } from "@/server/database";
 import { getServerEnvironment } from "@/server/env";
 import { getServerSession } from "@/server/session";
 import { boundedJson, RequestError } from "@/server/request";
-import { DatabaseRateLimiter, sensitiveRateLimitKey } from "@/server/rate-limit";
+import { DatabaseRateLimiter, InMemoryRateLimiter, sensitiveRateLimitKey } from "@/server/rate-limit";
 import { logger } from "@/server/operations/logger";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+// No proxy header is trusted as an identity. This is an instance-wide load cap.
+const guestQuota = new InMemoryRateLimiter();
 
 function reply(data: unknown, status = 200) {
   return NextResponse.json(data, { status, headers: { "cache-control": "no-store, private" } });
@@ -45,6 +48,7 @@ async function handle(request: NextRequest) {
         return reply({ ...result, progress, persistence: "saved" });
       }
     }
+    if (!userId && !(await guestQuota.consume("guest-daily", 600, 60)).allowed) return reply({ error: "RATE_LIMITED" }, 429);
     if (command && command.operation !== "start" && (command.attempt || command.revision !== undefined)) {
       return reply({ error: "SESSION_EXPIRED" }, 409);
     }
