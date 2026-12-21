@@ -1,14 +1,110 @@
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST as maintenance } from "@/app/api/cron/maintenance/route";
+import { POST as reconcile } from "@/app/api/cron/reconcile/route";
 import { MaintenanceService } from "./maintenance-service";
 import { getPrisma } from "@/server/database";
+import { resetServerEnvironmentForTests } from "@/server/env";
 import { recordVerifiedResendEvent } from "@/server/webhooks/resend";
 import { DatabaseRateLimiter } from "@/server/rate-limit";
 
 const prisma = getPrisma();
-beforeEach(async () => { await prisma.emailDeliveryEvent.deleteMany(); await prisma.session.deleteMany(); await prisma.verification.deleteMany(); await prisma.rateLimit.deleteMany(); await prisma.user.deleteMany(); });
+const cronSecret = "c".repeat(40);
+beforeEach(async () => {
+  const url = process.env.WORDX_TEST_DATABASE_URL;
+  if (process.env.WORDX_ENVIRONMENT !== "test" || !url || url !== process.env.DATABASE_URL ||
+      !["127.0.0.1", "localhost"].includes(new URL(url).hostname) || !new URL(url).pathname.endsWith("_test")) {
+    throw new Error("Isolated test database required");
+  }
+  await prisma.emailDeliveryEvent.deleteMany();
+  await prisma.session.deleteMany();
+  await prisma.verification.deleteMany();
+  await prisma.rateLimit.deleteMany();
+  await prisma.user.deleteMany();
+  vi.stubEnv("CRON_SECRET", cronSecret);
+  resetServerEnvironmentForTests();
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+  resetServerEnvironmentForTests();
+});
 afterAll(async () => prisma.$disconnect());
 
+function cron(path: string) {
+  return new Request("http://127.0.0.1:3100/api/cron/" + path, {
+    method: "POST", headers: { authorization: "Bearer " + cronSecret },
+  });
+}
+
 describe("Phase 4C operational PostgreSQL boundaries", () => {
+  it("preserves a bucket refreshed after retention selection", async () => {
+    const now = new Date("2026-07-22T12:00:00Z");
+    const stale = await prisma.rateLimit.create({ data: { key: "refreshed", count: 1, lastRequest: BigInt(0) } });
+    await prisma.rateLimit.update({ where: { id: stale.id }, data: { lastRequest: BigInt(now.getTime()) } });
+    // Supply a snapshot from before the refresh. PostgreSQL evaluates the real write predicate.
+    vi.spyOn(prisma.rateLimit, "findMany").mockResolvedValueOnce([stale]);
+    const result = await new MaintenanceService(prisma).cleanup({ dryRun: false, batchSize: 1, now });
+    expect(result.eligible.rateLimits).toBe(1);
+    expect(await prisma.rateLimit.count({ where: { id: stale.id } })).toBe(1);
+  });
+
+  it("reports bounded retention counts without touching records or returning keys", async () => {
+    await prisma.rateLimit.createMany({ data: ["one", "two"].map(key => ({ key, count: 1, lastRequest: BigInt(0) })) });
+    for (const batchSize of [1, 2]) {
+      const response = await maintenance(cron("maintenance?batchSize=" + batchSize));
+      expect(response.status).toBe(200);
+      expect(response.headers.get("cache-control")).toContain("no-store");
+      expect(await response.json()).toEqual({
+        status: "ok", dryRun: true, hasMore: batchSize === 1,
+        eligible: { sessions: 0, verifications: 0, emailDeliveryEvents: 0, rateLimits: batchSize },
+      });
+      expect(await prisma.rateLimit.count()).toBe(2);
+    }
+  });
+
+  it("paginates reconciliation without returning user IDs or accepting a raw ID as a cursor", async () => {
+    const first = "cron-private-id-1";
+    await prisma.user.createMany({ data: [first, "cron-private-id-2"].map(id => ({ id, name: "Synthetic", email: id + "@example.test" })) });
+    await prisma.progressionLedgerEntry.create({ data: {
+      userId: first, verified: true, sourceType: "CLASSIC", sourceId: "orphan", xpAmount: 1, reason: "CLASSIC_COMPLETION",
+    } });
+    const response = await reconcile(cron("reconcile?batchSize=1"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    const page = await response.json();
+    expect(page).toMatchObject({ dryRun: true, processed: 1, inconsistent: 1, hasMore: true, nextCursor: expect.any(String) });
+    expect(JSON.stringify(page)).not.toContain("cron-private-id");
+    expect((await reconcile(cron("reconcile?cursor=" + first))).status).toBe(400);
+    const next = await reconcile(cron("reconcile?batchSize=1&cursor=" + encodeURIComponent(page.nextCursor)));
+    expect(await next.json()).toMatchObject({ dryRun: true, processed: 1, inconsistent: 0, hasMore: false, nextCursor: null });
+    expect(await prisma.progressionLedgerEntry.count()).toBe(1);
+  });
+
+  it("caps ledger repairs across the page and finishes outstanding sources on a repeat run", async () => {
+    for (const id of ["batch-a", "batch-b"]) {
+      await prisma.user.create({ data: { id, name: "Synthetic", email: id + "@example.test" } });
+      await prisma.quickRushGameResult.createMany({ data: Array.from({ length: 26 }, (_, index) => ({
+        userId: id, idempotencyKey: id + index, verified: true, language: "EN" as const,
+        seed: "synthetic", score: 0, startedAt: new Date("2026-01-01T00:00:00Z"),
+        completedAt: new Date("2026-01-01T00:01:00Z"), durationMs: 60_000,
+        rulesVersion: "r1", contentVersion: "v1", completionReason: "timer_expired",
+        correctCount: 0, skippedCount: 0, timedOutCount: 1, incorrectCount: 0, bestStreak: 0,
+      })) });
+    }
+    const dry = await reconcile(cron("reconcile"));
+    expect(await dry.json()).toMatchObject({ dryRun: true, inconsistent: 2, processed: 2 });
+    expect(await prisma.progressionLedgerEntry.count()).toBe(0);
+    const apply = () => reconcile(cron("reconcile?dryRun=false"));
+    const first = await apply();
+    expect(await prisma.progressionLedgerEntry.count()).toBe(50);
+    expect(await first.json()).toMatchObject({ dryRun: false, deferredRepairs: 2 });
+    const second = await apply();
+    expect(await second.json()).toMatchObject({ deferredRepairs: 0 });
+    expect(await prisma.progressionLedgerEntry.count()).toBe(52);
+    expect(await (await apply()).json()).toMatchObject({ inconsistent: 0, deferredRepairs: 0 });
+    expect(await prisma.progressionLedgerEntry.count()).toBe(52);
+  });
+
   it("enforces provider event id uniqueness under concurrent delivery", async () => {
     const input = { providerEventId: "evt-duplicate", providerMessageId: "msg-1", eventType: "email.delivered", occurredAt: new Date("2026-07-01T00:00:00Z") };
     const results = await Promise.all([prisma.emailDeliveryEvent.createMany({ data: [input], skipDuplicates: true }), prisma.emailDeliveryEvent.createMany({ data: [input], skipDuplicates: true })]);
