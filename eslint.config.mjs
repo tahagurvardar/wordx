@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    ".wordx-autopilot/**",
+    "playwright-report-guest-staging/**",
     "playwright-report/**",
     ".playwright-artifacts/**",
   ]),
