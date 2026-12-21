@@ -92,6 +92,8 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Run browser tests
         run: npm run test:browser
+      - name: Check required email verification with local capture
+        run: npm run test:browser:verification
       - name: Preserve Chromium failure diagnostics
         if: failure()
         uses: actions/upload-artifact@v4

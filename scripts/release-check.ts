@@ -18,6 +18,7 @@ const steps: { name: string; command: string; args: string[]; enabled?: boolean;
   { name: "production build", command: "npm", args: ["run", "build"], category: "required",
     env: process.env.WORDX_ENVIRONMENT ? process.env : { ...process.env, WORDX_ENVIRONMENT: "local", WORDX_PUBLIC_ACCOUNTS_ENABLED: "false" } },
   { name: "browser tests", command: "npm", args: ["run", "test:browser"], category: "enabled-local", enabled: process.env.WORDX_RELEASE_BROWSER === "1" },
+  { name: "verification-required signup", command: "npm", args: ["run", "test:browser:verification"], category: "enabled-local", enabled: process.env.WORDX_RELEASE_BROWSER === "1" },
   { name: "secret scan", command: "npm", args: ["run", "secret:scan"], category: "required" },
   { name: "generated artifacts", command: "npm", args: ["run", "artifacts:check"], category: "required" },
   { name: "diff whitespace", command: "git", args: ["diff", "--check"], category: "required" },
