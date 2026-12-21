@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AccountLifecycleService } from "@/application/account-lifecycle-service";
 import { getAuth } from "@/server/auth";
 import { getPrisma } from "@/server/database";
-import { getServerEnvironment } from "@/server/env";
+import { getServerEnvironment, sessionCookieAttributes } from "@/server/env";
 import { getServerSession } from "@/server/session";
 import { DatabaseRateLimiter, sensitiveRateLimitKey } from "@/server/rate-limit";
 import { metrics } from "@/server/operations/metrics";
@@ -25,9 +25,10 @@ export async function POST(request: Request) {
     await new AccountLifecycleService(getPrisma()).deletePermanently(session.user.id, session.user.email);
     metrics().increment("account_deletion", { result: "completed" });
     const response = NextResponse.json({ deleted: true });
-    const environment = getServerEnvironment();
-    const secure = ["production", "staging"].includes(environment.classification) && !environment.allowInsecureTestCookies;
-    for (const name of ["wordx.session_token", "wordx.session_data", "__Secure-wordx.session_token", "__Secure-wordx.session_data"]) response.cookies.set(name, "", { httpOnly: true, sameSite: "lax", secure, path: "/", expires: new Date(0), maxAge: 0 });
+    const attributes = sessionCookieAttributes(getServerEnvironment());
+    for (const name of ["wordx.session_token", "wordx.session_data", "__Secure-wordx.session_token", "__Secure-wordx.session_data"]) {
+      response.cookies.set(name, "", { ...attributes, expires: new Date(0), maxAge: 0 });
+    }
     return response;
   } catch (error) {
     if (error instanceof RequestError) return NextResponse.json({ error: "INVALID_REQUEST" }, { status: error.status });

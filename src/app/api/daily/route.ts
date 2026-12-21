@@ -8,7 +8,7 @@ import { DailyService, DailyServiceError } from "@/server/daily/daily-service";
 import { signDailySession, verifyDailySession } from "@/server/daily/session-signing";
 import { utcDateKey } from "@/domain/daily-selection";
 import { getPrisma } from "@/server/database";
-import { getServerEnvironment } from "@/server/env";
+import { getServerEnvironment, sessionCookieAttributes } from "@/server/env";
 import { getServerSession } from "@/server/session";
 import { boundedJson, RequestError } from "@/server/request";
 import { DatabaseRateLimiter, InMemoryRateLimiter, sensitiveRateLimitKey } from "@/server/rate-limit";
@@ -60,8 +60,8 @@ async function handle(request: NextRequest) {
     if (!result) return reply({ error: "SESSION_EXPIRED" }, 409);
     const response = reply({ state: result.state, persistence: "guest" });
     response.cookies.set(name, signDailySession(result.session), {
-      httpOnly: true, sameSite: "lax", secure: ["preview","production","staging"].includes(env.classification),
-      path: "/", maxAge: GAME_CONFIG.daily.cookieMaxAgeSeconds,
+      ...sessionCookieAttributes(env),
+      maxAge: GAME_CONFIG.daily.cookieMaxAgeSeconds,
     });
     return response;
   } catch (error) {

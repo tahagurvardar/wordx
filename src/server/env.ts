@@ -31,6 +31,15 @@ function assertHttps(name: string, value: string) {
   if (new URL(value).protocol !== "https:") throw new OperationalError("CONFIGURATION", `${name} must use HTTPS in production.`);
 }
 
+export function sessionCookieAttributes(environment: ServerEnvironment) {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: new URL(environment.publicUrl).protocol === "https:",
+    path: "/",
+  };
+}
+
 export function readServerEnvironment(source: Partial<NodeJS.ProcessEnv> = process.env): ServerEnvironment {
   if (source.NODE_ENV === "production" && !source.WORDX_ENVIRONMENT) {
     throw new OperationalError("CONFIGURATION", "Explicit WORDX_ENVIRONMENT is required for production builds and runtime.");
@@ -52,6 +61,19 @@ export function readServerEnvironment(source: Partial<NodeJS.ProcessEnv> = proce
   const publicAccountsEnabled = publicAccountsValue ? booleanSchema.parse(publicAccountsValue) === "true" : true;
   const publicUrl = urlSchema.parse(source.WORDX_PUBLIC_URL ?? source.BETTER_AUTH_URL ?? "http://127.0.0.1:3000");
   const betterAuthUrl = urlSchema.parse(source.BETTER_AUTH_URL ?? publicUrl);
+  const origin = new URL(publicUrl);
+  if (origin.origin !== publicUrl || betterAuthUrl !== publicUrl || !["http:", "https:"].includes(origin.protocol)) {
+    throw new OperationalError("CONFIGURATION", "Public and auth origins must match exactly.");
+  }
+  if (!productionLike && !["127.0.0.1", "localhost", "[::1]"].includes(origin.hostname)) {
+    throw new OperationalError("CONFIGURATION", "Local and test environments require a loopback origin.");
+  }
+  if (classification === "preview" && [
+    source.DATABASE_URL, source.WORDX_TEST_DATABASE_URL, source.BETTER_AUTH_SECRET,
+    source.RESEND_API_KEY, source.RESEND_WEBHOOK_SECRET, source.CRON_SECRET,
+  ].some(optional)) {
+    throw new OperationalError("CONFIGURATION", "Preview must not inherit database, auth, email or maintenance credentials.");
+  }
   const emailAdapter = emailSchema.parse(source.WORDX_EMAIL_ADAPTER ?? (productionLike && publicAccountsEnabled ? "resend" : "capture"));
   const environment: ServerEnvironment = {
     classification,
@@ -76,10 +98,6 @@ export function readServerEnvironment(source: Partial<NodeJS.ProcessEnv> = proce
       throw new OperationalError("CONFIGURATION", "Preview accounts must remain disabled.");
     }
     assertHttps("WORDX_PUBLIC_URL", publicUrl);
-    if (new URL(publicUrl).origin !== publicUrl || betterAuthUrl !== publicUrl) {
-      throw new OperationalError("CONFIGURATION", "Public and auth origins must match exactly.");
-    }
-    assertHttps("BETTER_AUTH_URL", betterAuthUrl);
     if (!environment.sessionSecret || (publicAccountsEnabled && (!environment.databaseUrl || !environment.betterAuthSecret || !environment.cronSecret))) {
       throw new OperationalError("CONFIGURATION", "Required production server configuration is incomplete.");
     }
@@ -105,13 +123,6 @@ export function readServerEnvironment(source: Partial<NodeJS.ProcessEnv> = proce
   }
   if (!productionLike && emailAdapter !== "capture") {
     throw new OperationalError("CONFIGURATION", "Local and test environments require capture.");
-  }
-  if (!productionLike && source.NODE_ENV === "production" &&
-      !["127.0.0.1","localhost","[::1]"].includes(new URL(publicUrl).hostname)) {
-    throw new OperationalError("CONFIGURATION", "Local builds require a loopback origin.");
-  }
-  if (classification === "preview" && (environment.databaseUrl || environment.resendApiKey || environment.cronSecret)) {
-    throw new OperationalError("CONFIGURATION", "Preview must not inherit database, email or maintenance credentials.");
   }
   return environment;
 }

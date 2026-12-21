@@ -39,4 +39,16 @@ describe("request boundaries", () => {
       expect(() => readServerEnvironment({ ...preview, ...override })).toThrow();
     }
   });
+  it.each([
+    "DATABASE_URL", "WORDX_TEST_DATABASE_URL", "BETTER_AUTH_SECRET",
+    "RESEND_API_KEY", "RESEND_WEBHOOK_SECRET", "CRON_SECRET",
+  ])("rejects an inherited %s in a guest preview before startup", (key) => {
+    const preview = {
+      VERCEL_ENV: "preview", WORDX_ENVIRONMENT: "preview", WORDX_PUBLIC_ACCOUNTS_ENABLED: "false",
+      WORDX_PUBLIC_URL: "https://preview.example", WORDX_SESSION_SECRET: "p".repeat(32),
+    };
+    expect(readServerEnvironment(preview).publicAccountsEnabled).toBe(false);
+    const value = key.endsWith("_URL") ? "postgresql://127.0.0.1/unused" : "x".repeat(40);
+    expect(() => readServerEnvironment({ ...preview, [key]: value })).toThrow(/Preview must not inherit/);
+  });
 });

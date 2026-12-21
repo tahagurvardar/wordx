@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth/minimal";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { getPrisma } from "@/server/database";
-import { getServerEnvironment } from "@/server/env";
+import { getServerEnvironment, sessionCookieAttributes } from "@/server/env";
 import { getTransactionalEmailService } from "@/server/email";
 import { scheduleEmail } from "@/server/email/schedule";
 import { metrics } from "@/server/operations/metrics";
@@ -25,7 +25,7 @@ function actionUrl(path: string, token?: string) {
 
 function createWordXAuth() {
   const environment = getServerEnvironment();
-  const secureCookies = (environment.classification === "production" || environment.classification === "staging") && !environment.allowInsecureTestCookies;
+  const cookieAttributes = sessionCookieAttributes(environment);
   const browserTest = environment.classification === "test" && process.env.NEXT_PUBLIC_WORDX_BROWSER_TEST === "1";
   return betterAuth({
       appName: "WordX",
@@ -88,13 +88,8 @@ function createWordXAuth() {
       },
       advanced: {
         cookiePrefix: "wordx",
-        useSecureCookies: secureCookies,
-        defaultCookieAttributes: {
-          httpOnly: true,
-          sameSite: "lax",
-          secure: secureCookies,
-          path: "/",
-        },
+        useSecureCookies: cookieAttributes.secure,
+        defaultCookieAttributes: cookieAttributes,
       },
   });
 }

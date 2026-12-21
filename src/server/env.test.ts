@@ -15,6 +15,23 @@ describe("server environment", () => {
     expect(environment.publicAccountsEnabled).toBe(true);
   });
 
+  it.each(["local", "test"])("rejects unsafe cookie origins for %s accounts", (classification) => {
+    const local = { WORDX_ENVIRONMENT: classification, WORDX_PUBLIC_URL: "http://127.0.0.1:3100" };
+    expect(readServerEnvironment(local).betterAuthUrl).toBe(local.WORDX_PUBLIC_URL);
+    expect(() => readServerEnvironment({ ...local, BETTER_AUTH_URL: "http://localhost:3100" })).toThrow(/origins/);
+    expect(() => readServerEnvironment({ ...local, WORDX_PUBLIC_URL: "http://remote.example" })).toThrow(/loopback/);
+  });
+
+  it.each(["preview", "staging", "production"])("rejects insecure cookie overrides in %s", (classification) => {
+    const guest = {
+      WORDX_ENVIRONMENT: classification, WORDX_PUBLIC_ACCOUNTS_ENABLED: "false",
+      WORDX_PUBLIC_URL: "https://guest.example", WORDX_SESSION_SECRET: "a".repeat(32),
+    };
+    expect(readServerEnvironment(guest).publicAccountsEnabled).toBe(false);
+    expect(() => readServerEnvironment({ ...guest, WORDX_ALLOW_INSECURE_TEST_COOKIES: "1" })).toThrow(/forbidden/);
+    expect(() => readServerEnvironment({ ...guest, WORDX_PUBLIC_URL: "http://guest.example" })).toThrow(/HTTPS/);
+  });
+
   it("requires HTTPS and complete values in production", () => {
     expect(() => readServerEnvironment({ WORDX_ENVIRONMENT: "production", WORDX_PUBLIC_ACCOUNTS_ENABLED: "true", WORDX_PUBLIC_URL: "http://wordx.example", BETTER_AUTH_URL: "http://wordx.example" })).toThrow();
   });
