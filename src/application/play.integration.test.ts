@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { getPrisma } from "@/server/database";
 import { developmentWords } from "@/content/fixtures";
+import { officialDaily } from "./official-daily";
 import { PlayConflict, PlayService, type PlayView } from "./play-service";
 
 const db = getPrisma();
@@ -42,6 +43,25 @@ describe("server-owned play", () => {
     const risk = await act(next, "ACTIVATE_RISK");
     await expect(act(risk, "REVEAL")).rejects.toThrow(PlayConflict);
     expect((await act(risk, "SUBMIT_GUESS", "wrongguess")).results[0].outcome).toBe("risk_failed");
+  });
+
+  it("binds Daily to owner, date and revision even under competing requests", async () => {
+    const time = new Date("2026-12-22T23:59:55Z");
+    const begin = () => officialDaily(db, userId, "tr", { operation: "start", mode: "official", locale: "tr" }, time);
+    const [a, b] = await Promise.all([begin(), begin()]);
+    if (!a.state || !b.state || !a.attempt || !b.attempt) throw Error("Expected active Daily");
+    expect(a.attempt).toBe(b.attempt);
+    expect(a.state.word).not.toHaveProperty("answer");
+    const command = { operation: "reveal", locale: "tr", attempt: a.attempt, revision: a.revision } as const;
+    await expect(officialDaily(db, "other", "tr", command, time)).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
+    const request = () => officialDaily(db, userId, "tr", command, time);
+    const outcomes = await Promise.allSettled([request(), request()]);
+    expect(outcomes.filter(r => r.status === "fulfilled")).toHaveLength(1);
+    await expect(request()).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
+    const resumed = await officialDaily(db, userId, "tr", undefined, time);
+    expect(resumed).toMatchObject({ revision: 1, state: { revealAvailable: false } });
+    await expect(officialDaily(db, userId, "tr", command, new Date("2026-12-23T00:00:00Z"))).rejects.toMatchObject({ code: "SESSION_EXPIRED" });
+    expect(await db.playSession.count({ where: { userId } })).toBe(1);
   });
 
   it("uses the stored deadline on reconnect and rejects mismatched versions or expired sessions", async () => {

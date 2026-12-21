@@ -43,17 +43,24 @@ export function DailyChallengeGame({ locale, meta }: { locale: SupportedLocale; 
   const [remaining, setRemaining] = useState<number>(GAME_CONFIG.daily.roundSeconds);
   const savedCompletion = useRef<string | null>(null);
   const expiredDeadline = useRef<number | null>(null);
+  const cursor = useRef<{ attempt: string; revision: number } | null>(null);
+  const busy = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const request = useCallback(async (body?: Record<string, unknown>) => {
+    if (busy.current) return null;
+    busy.current = true;
     setLoading(true);
     try {
       const options: RequestInit = body
-        ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...body, locale }) }
+        ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...(body.operation === "start" ? {} : cursor.current), ...body, locale }) }
         : {};
       const response = await fetch(body ? "/api/daily" : `/api/daily?locale=${locale}`, options);
-      const payload = await response.json() as { state?: DailyPublicState | null; error?: string; officialComplete?: boolean; persistence?: "guest" | "saved" | "failed"; progress?: DailyProgressSummary | null };
+      const payload = await response.json() as { attempt?: string; revision?: number; state?: DailyPublicState | null; error?: string; officialComplete?: boolean; persistence?: "guest" | "saved" | "failed"; progress?: DailyProgressSummary | null };
       if (!response.ok) throw new Error(payload.error ?? "DAILY_UNAVAILABLE");
+      cursor.current = payload.attempt && payload.revision !== undefined
+        ? { attempt: payload.attempt, revision: payload.revision } : null;
+      if (payload.persistence === "saved") setOfficialComplete(Boolean(payload.officialComplete));
       if (payload.persistence) setPersistence(payload.persistence);
       if (payload.officialComplete) setOfficialComplete(true);
       if (payload.progress) setProgress(payload.progress);
@@ -63,6 +70,7 @@ export function DailyChallengeGame({ locale, meta }: { locale: SupportedLocale; 
       setFeedback(copy.unavailable);
       return null;
     } finally {
+      busy.current = false;
       setLoading(false);
     }
   }, [copy.unavailable, locale]);
@@ -105,8 +113,8 @@ export function DailyChallengeGame({ locale, meta }: { locale: SupportedLocale; 
   }, [remaining, request, state]);
 
   useEffect(() => {
-    if (state?.phase === "active") inputRef.current?.focus();
-  }, [state?.phase, state?.roundNumber]);
+    if (!loading && state?.phase === "active") inputRef.current?.focus();
+  }, [state?.phase, state?.roundNumber, loading]);
 
   const start = async (mode: "official" | "practice") => {
     setFeedback(""); setGuess("");
@@ -119,7 +127,8 @@ export function DailyChallengeGame({ locale, meta }: { locale: SupportedLocale; 
     if (!validation.valid) { setFeedback(copy.invalid); return; }
     const incorrectBefore = state?.incorrectGuesses ?? 0;
     const next = await request({ operation: "submit", guess });
-    setFeedback(next?.phase === "active" && next.incorrectGuesses > incorrectBefore ? copy.incorrect : "");
+    if (!next) return;
+    setFeedback(next.phase === "active" && next.incorrectGuesses > incorrectBefore ? copy.incorrect : "");
     setGuess("");
   };
 
@@ -164,8 +173,9 @@ export function DailyChallengeGame({ locale, meta }: { locale: SupportedLocale; 
       {word && <><p className="clue-label">{copy.clue}</p><h1 className="clue-text">{word.clue}</h1><p className="quick-category">{copy.category}: {word.category} · {word.answerLength} {copy.letters}</p><div className="masked-word" aria-label={`${word.answerLength} ${copy.letters}`}>{Array.from({ length: word.answerLength }, (_, index) => <span className={word.revealed?.index === index ? "is-visible" : ""} key={index}>{word.revealed?.index === index ? word.revealed.character : "•"}</span>)}</div></>}
       {!isResolved && <form className="answer-form" onSubmit={submit}><label htmlFor="daily-answer">{copy.answer}</label><div className="answer-entry"><input id="daily-answer" ref={inputRef} value={guess} onChange={(event) => setGuess(event.target.value)} autoComplete="off" placeholder={copy.placeholder} /><button className="button button-primary" disabled={loading}>{copy.submit}</button></div><button className="button button-secondary quick-skip" type="button" disabled={!state.revealAvailable || loading} onClick={() => void request({ operation: "reveal" })}>{state.revealAvailable ? copy.reveal : copy.revealSpent}</button></form>}
       {isResolved && state.resolution && <section className="resolution-panel"><p className="outcome-label">{state.resolution.outcome === "correct" ? copy.correct : copy.timedOut}</p><p className="resolved-answer"><span>{copy.resolved}</span><strong>{state.resolution.answer}</strong></p><dl className="score-breakdown"><div className="score-total"><dt>{copy.score}</dt><dd>+{state.resolution.score.total}</dd></div></dl><button className="button button-primary resolution-action" onClick={() => void request({ operation: "advance" })}>{state.roundNumber === state.totalRounds ? copy.results : copy.next}</button></section>}
+      {feedback === copy.unavailable && <button className="button button-secondary" onClick={() => window.location.reload()}>{locale === "tr" ? "Yeniden bağlan" : "Reconnect"}</button>}
       <p className="game-feedback" role="status" aria-live="polite">{feedback || (state.incorrectGuesses > 0 && !isResolved ? copy.incorrect : "")}</p>
     </section><aside className="status-panel" aria-label={copy.eyebrow}><div className="timer-metric"><span>{copy.time}</span><strong>{isResolved ? 0 : remaining}</strong><small>{copy.seconds}</small></div><div><span>{copy.score}</span><strong>{state.score}</strong></div><div><span>{copy.combo}</span><strong>{state.combo}</strong></div><div><span>{copy.incorrectGuesses}</span><strong>{state.incorrectGuesses}</strong></div></aside></div>
-    <div className="sr-only" aria-live="assertive">{remaining > 0 && remaining <= 5 ? `${remaining} ${copy.seconds}` : ""}</div>
+    <div className="sr-only" aria-live="assertive">{remaining === 5 || remaining === 10 ? `${remaining} ${copy.seconds}` : ""}</div>
   </main>;
 }
