@@ -3,7 +3,7 @@ import { ContentPackWordRepository } from "@/adapters/content-pack-word-reposito
 import { DailyChallengeGame } from "@/components/daily-challenge-game";
 import { GAME_CONFIG } from "@/config/game";
 import { selectDailyWords } from "@/domain/daily-selection";
-import { isSupportedLocale } from "@/i18n/dictionaries";
+import { getDictionary, isSupportedLocale } from "@/i18n/dictionaries";
 
 export const dynamic = "force-dynamic";
 
@@ -13,5 +13,6 @@ export default async function DailyPage({ params }: { params: Promise<{ locale: 
   const repository = new ContentPackWordRepository();
   const pool = await repository.listActive(locale, GAME_CONFIG.daily.contentVersion);
   const selection = selectDailyWords(pool, locale, new Date());
-  return <DailyChallengeGame locale={locale} meta={{ date: selection.date, challengeNumber: selection.challengeNumber }} />;
+  const { progressSaved, savingFailed, deviceLocal } = getDictionary(locale).account;
+  return <DailyChallengeGame locale={locale} meta={{ date: selection.date, challengeNumber: selection.challengeNumber }} accountCopy={{ progressSaved, savingFailed, deviceLocal }} />;
 }

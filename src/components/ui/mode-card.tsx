@@ -8,7 +8,7 @@ import { formatCopy, type ArenaCopy } from "@/i18n/arena";
 import { Icon } from "./icons";
 import { MODE_ICON, type ArenaMode } from "./game";
 
-export function ModeCard({ mode, index, name, pace, facts, summary, action, status }: {
+export function ModeCard({ mode, index, name, pace, facts, summary, action, status, headingLevel = 3 }: {
   mode: ArenaMode;
   index: number;
   name: string;
@@ -17,7 +17,10 @@ export function ModeCard({ mode, index, name, pace, facts, summary, action, stat
   summary: string;
   action: ReactNode;
   status?: ReactNode;
+  /** 3 under a section h2 (hub); 2 directly under the page h1 (mode select). */
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   return (
     <article className="mode-card" data-mode={mode} aria-labelledby={`mode-${mode}-title`}>
       <div className="mode-card-top">
@@ -25,7 +28,7 @@ export function ModeCard({ mode, index, name, pace, facts, summary, action, stat
         <span className="mode-index">{String(index).padStart(2, "0")}</span>
       </div>
       <p className="mode-pace">{pace}</p>
-      <h3 id={`mode-${mode}-title`}>{name}</h3>
+      <Heading id={`mode-${mode}-title`}>{name}</Heading>
       <p className="mode-facts">{facts}</p>
       <p className="mode-summary">{summary}</p>
       {status}

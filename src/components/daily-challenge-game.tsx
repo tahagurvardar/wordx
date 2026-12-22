@@ -8,7 +8,6 @@ import { validateAnswer } from "@/domain/normalization";
 import type { DailyProgressSummary } from "@/domain/repositories";
 import type { SupportedLocale } from "@/domain/types";
 import type { DailyPublicState } from "@/server/daily/daily-service";
-import { getDictionary } from "@/i18n/dictionaries";
 import { getArenaCopy } from "@/i18n/arena";
 import { Countdown, FirstGameTip, GameHud, LetterTiles, ResultHero, RoundReview, StatGrid } from "./ui/game";
 import { Icon } from "./ui/icons";
@@ -34,9 +33,11 @@ const COPY = {
 
 interface DailyMeta { date: string; challengeNumber: number }
 
-export function DailyChallengeGame({ locale, meta }: { locale: SupportedLocale; meta: DailyMeta }) {
+// Only these three account strings are needed; passing them avoids shipping both full dictionaries.
+export interface DailyAccountCopy { progressSaved: string; savingFailed: string; deviceLocal: string }
+
+export function DailyChallengeGame({ locale, meta, accountCopy }: { locale: SupportedLocale; meta: DailyMeta; accountCopy: DailyAccountCopy }) {
   const copy = COPY[locale];
-  const accountCopy = getDictionary(locale).account;
   const arena = getArenaCopy(locale);
   const number = useMemo(() => new Intl.NumberFormat(locale === "tr" ? "tr-TR" : "en-US", { maximumFractionDigits: 1 }), [locale]);
   const progressRepository = useMemo(() => new BrowserDailyProgressRepository(), []);
@@ -147,16 +148,23 @@ export function DailyChallengeGame({ locale, meta }: { locale: SupportedLocale; 
     setGuess("");
   };
 
-  if (loading && !state) return <main className="inner-page shell classic-shell" data-mode="daily"><p className="loading-line" role="status"><Icon name="sun" size={18} />{copy.eyebrow}…</p></main>;
+  const intro = <section className="mode-intro">
+    <p className="eyebrow"><Icon name="sun" size={16} />{copy.eyebrow}</p>
+    <h1>{copy.title}</h1>
+    <p>{copy.intro}</p>
+  </section>;
+
+  // The heading paints immediately; only the attempt panel waits for the server.
+  if (loading && !state) return <main className="inner-page shell daily-page" data-mode="daily">
+    {intro}
+    <section className="recovery-panel daily-start daily-pending"><p className="loading-line" role="status"><Icon name="sun" size={18} />{arena.hud.loading}</p></section>
+  </main>;
 
   if (!state) {
     return <main className="inner-page shell daily-page" data-mode="daily">
-      <section className="mode-intro">
-        <p className="eyebrow"><Icon name="sun" size={16} />{copy.eyebrow}</p>
-        <h1>{copy.title}</h1>
-        <p>{copy.intro}</p>
-      </section>
+      {intro}
       <section className="recovery-panel daily-start" aria-labelledby="daily-start-title">
+
         <p className="game-kicker"><span>{copy.challenge} #{meta.challengeNumber}</span><span>{meta.date} UTC</span></p>
         <h2 id="daily-start-title">{officialComplete ? copy.completedToday : copy.official}</h2>
         {officialComplete && <p>{copy.completedToday}</p>}

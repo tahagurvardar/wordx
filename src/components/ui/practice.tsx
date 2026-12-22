@@ -58,8 +58,7 @@ export function PracticePanel({ locale, copy, compact = false }: { locale: Suppo
   const history = usePracticeHistory();
   const streak = useLocalDailyStreak(locale);
   const number = useMemo(() => new Intl.NumberFormat(locale === "tr" ? "tr-TR" : "en-US"), [locale]);
-  if (history === null) return null;
-  const local = history.filter((record) => record.locale === locale);
+  const local = (history ?? []).filter((record) => record.locale === locale);
   const best = (mode: PracticeRecord["mode"]) => {
     const value = bestPracticeScore(local, mode, locale);
     return value === null ? copy.practice.none : number.format(value);
@@ -70,7 +69,9 @@ export function PracticePanel({ locale, copy, compact = false }: { locale: Suppo
         <h2 id="practice-heading">{copy.practice.heading}</h2>
         <p>{copy.practice.note}</p>
       </div>
-      {local.length === 0 && !streak ? (
+      {/* The body keeps a reserved height so content below does not shift once storage is read. */}
+      <div className="practice-body" aria-busy={history === null}>
+      {history === null ? null : local.length === 0 && !streak ? (
         <p className="empty-state">{copy.practice.empty}</p>
       ) : (
         <dl className="practice-stats">
@@ -80,6 +81,7 @@ export function PracticePanel({ locale, copy, compact = false }: { locale: Suppo
           <div data-mode="daily"><dt>{copy.practice.dailyStreak}</dt><dd>{streak === null ? copy.practice.none : number.format(streak)}</dd></div>
         </dl>
       )}
+      </div>
       {compact && <Link className="text-link" href={`/${locale}/progress`}>{copy.practice.viewProgress}</Link>}
     </section>
   );

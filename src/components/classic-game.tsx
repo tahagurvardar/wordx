@@ -310,19 +310,19 @@ export function ClassicGame({
         </header>
         <div className="mode-grid">
           <ModeCard
-            mode="classic" index={1} name={dictionary.landing.modes.classic.name} pace={copy.hub.classicPace}
+            mode="classic" index={1} headingLevel={2} name={dictionary.landing.modes.classic.name} pace={copy.hub.classicPace}
             facts={formatCopy(copy.hub.classicFacts, { rounds: GAME_CONFIG.classic.rounds, seconds: GAME_CONFIG.classic.roundSeconds })}
             summary={dictionary.play.classicDescription} status={details(dictionary.play.classicDetails)}
             action={<button className="button button-mode" onClick={() => signedIn ? setOfficial("CLASSIC") : startGame()}><Icon name="play" size={16} />{dictionary.play.startClassic}</button>}
           />
           <ModeCard
-            mode="rush" index={2} name={dictionary.landing.modes.quickRush.name} pace={copy.hub.rushPace}
+            mode="rush" index={2} headingLevel={2} name={dictionary.landing.modes.quickRush.name} pace={copy.hub.rushPace}
             facts={formatCopy(copy.hub.rushFacts, { seconds: GAME_CONFIG.quickRush.sessionSeconds })}
             summary={dictionary.play.quickRushDescription} status={details(dictionary.play.quickRushDetails)}
             action={<button className="button button-mode" onClick={() => signedIn ? setOfficial("QUICK_RUSH") : setShowQuickRush(true)}><Icon name="bolt" size={16} />{dictionary.play.startQuickRush}</button>}
           />
           <ModeCard
-            mode="daily" index={3} name={dictionary.landing.modes.daily.name} pace={copy.hub.dailyPace}
+            mode="daily" index={3} headingLevel={2} name={dictionary.landing.modes.daily.name} pace={copy.hub.dailyPace}
             facts={formatCopy(copy.hub.dailyFacts, { rounds: GAME_CONFIG.daily.rounds, seconds: GAME_CONFIG.daily.roundSeconds })}
             summary={dictionary.play.dailyDescription} status={details(dictionary.play.dailyDetails)}
             action={<Link className="button button-mode" href={`/${locale}/daily`}><Icon name="sun" size={16} />{dictionary.play.startDaily}</Link>}

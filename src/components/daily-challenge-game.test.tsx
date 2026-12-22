@@ -2,6 +2,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DailyChallengeGame } from "@/components/daily-challenge-game";
 import type { DailyCompletionRecord } from "@/domain/repositories";
+import { getDictionary } from "@/i18n/dictionaries";
+
+const accountCopy = getDictionary("en").account;
 
 const emptyResponse = () => Promise.resolve(new Response(JSON.stringify({ state: null }), {
   status: 200,
@@ -32,14 +35,14 @@ describe("DailyChallengeGame", () => {
   });
 
   it("offers an English official attempt for an unplayed date", async () => {
-    render(<DailyChallengeGame locale="en" meta={{ date: "2026-07-22", challengeNumber: 203 }} />);
+    render(<DailyChallengeGame locale="en" meta={{ date: "2026-07-22", challengeNumber: 203 }} accountCopy={accountCopy} />);
     expect(await screen.findByRole("button", { name: "Start official attempt" })).toBeEnabled();
     expect(screen.getByText("2026-07-22 UTC")).toBeInTheDocument();
   });
 
   it("offers Practice instead of another official attempt after local completion", async () => {
     localStorage.setItem("wordx:daily-progress:v1:en", JSON.stringify({ schemaVersion: 1, completions: [completed] }));
-    render(<DailyChallengeGame locale="en" meta={{ date: "2026-07-22", challengeNumber: 203 }} />);
+    render(<DailyChallengeGame locale="en" meta={{ date: "2026-07-22", challengeNumber: 203 }} accountCopy={accountCopy} />);
     expect(await screen.findByRole("button", { name: "Play Practice" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Start official attempt" })).not.toBeInTheDocument();
   });

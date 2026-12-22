@@ -6,7 +6,10 @@ async function seriousAxe(page: import("@playwright/test").Page) {
   return violations.filter((violation) => violation.impact === "serious" || violation.impact === "critical").map((violation) => violation.id);
 }
 
-test("keyboard-only player reaches Classic gameplay from the hub in one action", async ({ page }) => {
+test("keyboard-only player reaches Classic gameplay from the hub in one action", async ({ page, browserName }) => {
+  // WebKit's default keyboard mode never moves focus to links (verified: neither Tab nor Alt+Tab on the
+  // Windows build), so link-only keyboard flow is asserted in Chromium and Firefox.
+  test.skip(browserName === "webkit", "WebKit does not tab to links by default");
   await page.goto("/en");
   const cta = page.getByRole("link", { name: "Play Classic now" });
   for (let i = 0; i < 20 && !(await cta.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
