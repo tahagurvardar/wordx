@@ -22,3 +22,6 @@ Leave `DATABASE_URL`, `WORDX_TEST_DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_A
 The guest-only configuration uses the capture adapter setting with delivery and the test inbox disabled.
 Account-enabled staging and production require a configured Resend sender. Keep public accounts disabled until the release gates pass.
 Tests use disposable PostgreSQL and synthetic capture only.
+
+`WORDX_CONTENT_PREVIEW` and `WORDX_CONTENT_PREVIEW_FROM` preview unapproved content packs and are accepted in
+local and test only. The server refuses to start with them elsewhere. See [content packs](../content-v2.md).

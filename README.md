@@ -33,7 +33,7 @@ Unedited captures of the local production build. Provenance, seeds and hashes ar
 - **Code:** v2.0.0 is a local release candidate on `rebuild/wordx-v2`. It is not merged to `main` or deployed.
 - **Public demo:** the earlier v1 staging demo is paused. It returned `503 DEPLOYMENT_PAUSED` when last checked, and nothing in v2 has been published.
 - **Accounts in production:** not ready. They need a verified email sender and domain, isolated production database and backups, trusted ingress and monitoring. These are external and may cost money, so they are intentionally not configured. The guest configuration keeps `WORDX_PUBLIC_ACCOUNTS_ENABLED=false`.
-- **Content:** the active packs are the reviewed v1 sets (12 practice words and 60 Daily words per language). Larger original candidate pools (210 practice and 150 Daily per language) pass automated validation but stay inactive until a human editorial review.
+- **Content:** the active packs are the v1 sets (12 practice words and 60 Daily words per language). Larger original candidate packs (`daily-v2`, 150 per language; `practice-v2`, 210 per language) are integrated and versioned but not scheduled. They were reviewed with AI assistance only and need a [human editorial review](docs/human-review-checklist-v2.md) before activation. See [content packs](docs/content-v2.md).
 
 ## Architecture and trust model
 
@@ -43,7 +43,8 @@ Next.js 16 (App Router), React 19, strict TypeScript, Tailwind CSS 4, Better Aut
 - **Guest play** runs these engines in the browser. Its results are practice: local only, never XP.
 - **Signed-in Classic and Rush** run on server-owned play sessions. The client sends actions; the server keeps the seed, deadline and answers, applies compare-and-set revisions, and finalizes once into a verified result and an XP ledger.
 - **Daily** guest state is an HMAC-signed cookie with no answers. Official signed-in attempts are unique per user, language and UTC date.
-- **Quotas** use a dedicated table with one atomic upsert per decision and fail closed on storage errors. Better Auth protects the auth routes.
+- **Quotas** for signed-in users use a dedicated table with one atomic upsert per decision and fail closed on storage errors. Guest Daily limits are in memory and per server instance. Better Auth protects the auth routes.
+- **Script CSP** uses a per-request nonce with `strict-dynamic`, so every page renders dynamically.
 
 Diagrams: [architecture](docs/architecture.md). Design system and measured contrast: [Lexical Arena](docs/design/lexical-arena.md). Security: [security review](docs/security-review.md).
 

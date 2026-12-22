@@ -97,7 +97,7 @@ mode-specific sessionStorage snapshots · Prisma schema (future boundary)
 
 ## Rendering and data
 
-Localized routes are statically generated from `generateStaticParams`. The interactive Classic client component delegates gameplay decisions to one pure reducer transition function. The reducer stores fixture IDs rather than answer strings, rejects phase-invalid actions, and produces immutable round results using centralized scoring functions.
+Localized routes are rendered per request: the root layout reads the CSP nonce that `src/proxy.ts` issues. The interactive Classic client component delegates gameplay decisions to one pure reducer transition function. The reducer stores fixture IDs rather than answer strings, rejects phase-invalid actions, and produces immutable round results using centralized scoring functions.
 
 Classic and Quick Rush have dedicated reducers with shared domain primitives rather than one overly generic engine. Quick Rush phases are `idle`, `active`, `transitioning`, and `completed`. Correct answers and skips resolve once into immutable word results; the transition phase rejects duplicate actions and advances atomically.
 

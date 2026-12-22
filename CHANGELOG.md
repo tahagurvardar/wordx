@@ -16,7 +16,9 @@
 
 - Signed-in Classic and Quick Rush run on server-owned, revisioned play sessions. Legacy client snapshots are kept as unverified history without trusted XP.
 - Official Daily attempts are bound to one owner, language and UTC date, with compare-and-set revisions.
-- Staged original bilingual candidate content pools behind validation gates. Activation waits for human review.
+- Added versioned content packs with explicit approval and UTC activation. The `daily-v2` and `practice-v2` candidates are unscheduled until a human editorial review; `daily-v1` is unchanged. A local/test-only preview switch exercises them.
+- Scripts now run under a per-request nonce CSP with `strict-dynamic` (no `'unsafe-inline'` for scripts), so every page renders dynamically. Added `X-Frame-Options`, COOP and CORP headers.
+- Split the guest Daily limit into start, per-session and backstop budgets, so cookie-less flooding no longer locks out players who hold a session.
 - Logout completes before navigation. Signups that require verification guide the user without resending passwords. Request bodies are bounded, preview credentials are isolated, and HTTPS cookie attributes are shared.
 - Cron requests are validated, paginated with opaque cursors, and re-check retention at deletion time.
 - WordX quotas moved to a dedicated `QuotaBucket` table with one atomic upsert per decision: they admit exactly the limit under concurrency and fail closed on storage errors. Daily charges the quota before parsing the body. The migration is additive.
