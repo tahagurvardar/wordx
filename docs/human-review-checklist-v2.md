@@ -22,13 +22,14 @@ Reviewers (fill in): Turkish editor ______  English editor ______  Date ______
 - [ ] Rows listed in `editorial-review-v2.md` as corrected were re-read in context.
 - [ ] Remaining-risk words (`salatalık`, `kalem`, `yatak`, `çaydanlık`, `kayık`) were judged accept or replace.
 - [ ] Inherited daily-v1 observations (rüzgâr spelling, long `sürdürülebilirlik`) were triaged for a future pack.
+- [ ] Check rows 406, 512 and 518 for alternatives. Resolve the seven TDK cross-references listed in the review.
 - [ ] Licence: all rows are original MIT-licensed text (no third-party word lists copied).
 - [ ] Reviewer names and dates recorded in `docs/content-v2.md`.
 
 ## Activation (engineering, after approval)
 
 1. In `src/content/pack-registry.ts` set `approval: "approved"` and `activationUTC` (00:00:00.000Z, a future date) for
-   `daily-v2`, and for `practice-v2` only after Classic and Quick Rush are wired to server-delivered words.
+   `daily-v2`, and independently for `practice-v2` once approved. Update the candidate-status assertions to pin each signed-off date and verify the preceding UTC instant.
 2. `npm run content:validate`, `npm test`, `npm run test:integration`.
 3. Local preview of the exact date boundary (see `docs/content-v2.md`).
 4. Release through the normal gate. Never edit `daily-v1`.

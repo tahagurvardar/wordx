@@ -25,10 +25,13 @@ approved pack with the latest activation at or before that day, so a past day ne
 - `ContentPackWordRepository` returns no words for a pack that is not servable. The daily-v2 module is loaded
   lazily, so unapproved text is not even imported on the live path. Guest imports of a `daily-v2` record fail
   closed until the pack is live.
-- practice-v2 is loaded with `loadPracticePack` (`src/adapters/practice-pack.ts`). Classic and Quick Rush still
-  read the 12-word `fixtures-v1` list bundled in the client, because putting 210 unreviewed answers in the
-  public client bundle was rejected. Wiring them to server-delivered words is a prerequisite for activating
-  practice-v2 and is not done in this release.
+- Classic and Quick Rush resolve practice-v2 at the server. Guest actions use POST /api/practice
+  with an authenticated, encrypted continuation in tab storage. The server returns the active
+  clue and mask, then reveals answers in round results. Guest records stay local and earn no XP.
+  Signed-in games use /api/play and persist the original contentVersion through completion.
+  Open fixture games can finish across activation. A preview does not change the default build.
+  Quick Rush shuffles without replacement. Classic draws three easy, four medium and three
+  hard words without replacement per game. A new seed can repeat an earlier game's words.
 
 ## Isolated local preview
 

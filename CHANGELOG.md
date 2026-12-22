@@ -1,6 +1,13 @@
 # Changelog
 
-## [2.0.0] - Unreleased (local release candidate on `rebuild/wordx-v2`)
+## [2.0.0] - Unreleased (release candidate on `rebuild/wordx-v2`)
+
+### Release candidate updates
+
+- Connected Classic and Quick Rush to the gated 210-word pool in both languages. Guest games use an opaque continuation, while verified results retain the session pack version.
+- Preserved historical Daily and fixture sessions. Tightened UTC calendar validation and revised nine draft clues.
+- Bounded guest quota storage and kept the Daily budget stable across cookie updates. Account deployments share Daily limits through PostgreSQL.
+- Kept accounts off in the public guest configuration. Both larger packs require human editorial approval and an explicit UTC activation.
 
 ### Product: Lexical Arena
 

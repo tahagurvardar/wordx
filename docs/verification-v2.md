@@ -1,8 +1,18 @@
 # WordX v2 verification report
 
+## Expanded practice follow-up
+
+During development, 36 PostgreSQL tests passed, including both locales crossing the
+practice activation boundary, original pack persistence and one-time XP. The guest endpoint
+tests cover both modes, out-of-window sessions, tampered state and masked answers.
+Use `npm run content:validate`, `npm test` and the full release gate below on the checkout.
+See [content-v2.md](content-v2.md) for loopback preview settings. Public approval is pending.
+
+## Historical baseline
+
 All results below come from local runs on Windows 11 with **Node 22.24.0 / npm 10.9.9**, using disposable loopback PostgreSQL 18.4 clusters, synthetic users and captured email only. Nothing was deployed, pushed or sent to an external service.
 
-The code under test is commit `64efd28` on `rebuild/wordx-v2`, verified 2026-12-22. Commits after it change only this report.
+The code under test is commit `64efd28` on `rebuild/wordx-v2`, verified 2026-12-22. This section predates the expanded practice integration.
 
 ## Release gate
 
@@ -103,5 +113,5 @@ These items are outside what local evidence can show:
 - **Production prerequisites:** a production database, backups/PITR, TLS/ingress, a verified email sender and domain, monitoring.
 - **Real email delivery and field performance.**
 - **Accounts:** they remain disabled in the guest configuration.
-- **Content:** candidate pools await human editorial review before activation; the checks so far were AI-assisted plus automated, and a dictionary headword lookup. `practice-v2` is not yet wired into Classic or Quick Rush.
+- **Content:** candidate pools await human editorial review before activation; the checks so far were AI-assisted plus automated, and a dictionary headword lookup. The follow-up above adds Classic and Quick Rush integration.
 - **Guest rate limits** are per server instance, and a client that collects many signed sessions can still exhaust the shared backstop ([security review](security-review.md)).

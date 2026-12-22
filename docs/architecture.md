@@ -14,6 +14,7 @@ flowchart LR
   end
   subgraph Server["Next.js server (trusted)"]
     Pages["Server components<br/>/[locale]/*"]
+    Practice["/api/practice · expanded guest games"]
     PlayAPI["/api/play<br/>verified Classic & Rush"]
     DailyAPI["/api/daily<br/>official & practice"]
     Account["/api/account/* · /api/auth/*<br/>Better Auth"]
@@ -27,6 +28,7 @@ flowchart LR
     Buckets[("QuotaBucket")]
     Auth[("User · Session · RateLimit")]
   end
+  UI -- "opaque continuation · no XP" --> Practice --> Domain
   UI -- "guest Daily (HMAC cookie)" --> DailyAPI
   UI -- "signed-in actions + revision" --> PlayAPI
   UI --> Account
@@ -65,6 +67,15 @@ sequenceDiagram
   P->>S: derive time-outs from server clock, finalize once
   P-->>C: completed view → verified result + XP ledger (exactly once)
 ```
+
+## Practice sessions and content versions
+
+The play page sends a mode flag to the browser. The server resolves authorization for every
+candidate request independently. The guest continuation uses AES-256-GCM with an independent
+key derived from the session secret, a fresh random IV per response and a one-day expiry.
+Local runs without a secret use an ephemeral key. A restart can end such a guest session.
+Guest replay never enters the verified ledger. Account writes retain PostgreSQL ownership,
+revision checks and the original pack. Only reviewed fixtures remain in the browser bundle.
 
 ## Phase 4C operational boundaries
 
