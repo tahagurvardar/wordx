@@ -84,14 +84,12 @@ export function SiteHeader({ locale, dictionary, publicAccountsEnabled = true }:
               </Link>
             ))}
           </div>
-          <div className="nav-utilities">
-            {publicAccountsEnabled && <AccountNavigation locale={locale} dictionary={dictionary} />}
-            <Link className="language-link" href={alternatePath} hrefLang={alternateLocale} lang={alternateLocale}>
-              <Icon name="globe" size={16} />
-              {dictionary.navigation.switchLanguage}
-            </Link>
-          </div>
+          {publicAccountsEnabled && <div className="nav-utilities"><AccountNavigation locale={locale} dictionary={dictionary} /></div>}
         </nav>
+        <Link className="language-link" href={alternatePath} hrefLang={alternateLocale} lang={alternateLocale}>
+          <Icon name="globe" size={16} />
+          {dictionary.navigation.switchLanguage}
+        </Link>
       </div>
     </header>
   );

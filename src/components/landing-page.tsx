@@ -52,12 +52,14 @@ export function LandingPage({ locale, dictionary }: LandingPageProps) {
             mode="classic" index={1} name={modes.classic.name} pace={copy.hub.classicPace}
             facts={formatCopy(copy.hub.classicFacts, { rounds: GAME_CONFIG.classic.rounds, seconds: GAME_CONFIG.classic.roundSeconds })}
             summary={modes.classic.summary}
+            status={<ul className="mode-details">{dictionary.play.classicDetails.map((detail) => <li key={detail}>{detail}</li>)}</ul>}
             action={<Link className="button button-mode" href={`/${locale}/play?start=classic`}><Icon name="play" size={16} />{copy.hub.playClassic}</Link>}
           />
           <ModeCard
             mode="rush" index={2} name={modes.quickRush.name} pace={copy.hub.rushPace}
             facts={formatCopy(copy.hub.rushFacts, { seconds: GAME_CONFIG.quickRush.sessionSeconds })}
             summary={modes.quickRush.summary}
+            status={<ul className="mode-details">{dictionary.play.quickRushDetails.map((detail) => <li key={detail}>{detail}</li>)}</ul>}
             action={<Link className="button button-mode" href={`/${locale}/play?start=rush`}><Icon name="bolt" size={16} />{copy.hub.playRush}</Link>}
           />
           <ModeCard
