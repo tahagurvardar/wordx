@@ -76,6 +76,15 @@ decide whether to keep them. A headword match does not prove that a clue fits.
 - Category labels are lower-case and unpaired between locales. EN uses US spelling.
 - No factual errors or answer-in-clue leaks found.
 
+## Second review of bilingual clues
+
+The 22 December 2026 Codex pass reviewed the candidate pairs. Rows 102, 109, 116 and 215
+now use more natural wording, and 325 avoids an incorrect suffix. Row 424 describes the
+moving snow itself. Rows 503 and 524 follow US spelling. Row 517 distinguishes a station
+building from the platform in 523. Answer keys and daily-v1 remain unchanged.
+Editors should also weigh valiz versus bavul (512), tram versus streetcar (518) and the
+overlap between a lake and a pond (406). This pass is AI-assisted.
+
 ## Duplicates
 
 Draft answers were checked against all 60 inherited entries per locale and against each other: no
