@@ -17,8 +17,23 @@ import { logger } from "@/server/operations/logger";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// No proxy header is trusted as an identity. This is an instance-wide load cap.
-const guestQuota = new InMemoryRateLimiter();
+// No proxy header is trusted as an identity, so guests are limited without an address. A request
+// carrying a server-signed Daily cookie spends its own per-session budget; only cookie-less requests
+// (new guests) share the instance-wide start cap, so flooding without a cookie cannot lock out
+// players who already hold a session. Starting sessions is itself capped by that start budget, and a
+// high instance-wide backstop bounds the total. Buckets are per instance (no shared guest store).
+const guestStartQuota = new InMemoryRateLimiter();
+const guestSessionQuota = new InMemoryRateLimiter();
+const guestBackstop = new InMemoryRateLimiter();
+
+async function guestQuotaDecision(request: NextRequest) {
+  const signed = ["tr", "en"].map((code) => request.cookies.get("wordx_daily_" + code)?.value)
+    .find((token) => token && verifyDailySession(token));
+  if (!signed) return guestStartQuota.consume("guest-daily-start", 120, 60);
+  // Per-session first: a request refused here must not spend the backstop shared with other guests.
+  const own = await guestSessionQuota.consume(sensitiveRateLimitKey("daily-guest", signed), 90, 60);
+  return own.allowed ? guestBackstop.consume("guest-daily-all", 3_000, 60) : own;
+}
 
 function reply(data: unknown, status = 200) {
   return NextResponse.json(data, { status, headers: { "cache-control": "no-store, private" } });
@@ -30,7 +45,7 @@ async function handle(request: NextRequest) {
     const userId = (await getServerSession(request.headers))?.user.id;
     const quota = userId
       ? await new DatabaseRateLimiter(getPrisma()).consume(sensitiveRateLimitKey("daily", userId), 120, 60)
-      : await guestQuota.consume("guest-daily", 600, 60);
+      : await guestQuotaDecision(request);
     if (!quota.allowed) return reply({ error: "RATE_LIMITED" }, 429);
     const command = request.method === "POST" ? dailyCommand.parse(await boundedJson(request)) : undefined;
     const locale = command?.locale ?? request.nextUrl.searchParams.get("locale");

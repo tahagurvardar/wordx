@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isPreviewDate, PACK_POLICIES, type ContentPreview } from "@/content/pack-registry";
+import { isPreviewDate, PACK_POLICIES, type ContentPreview } from "../content/pack-registry";
 import { OperationalError } from "./operations/errors";
 
 const environmentSchema = z.enum(["local", "test", "preview", "staging", "production"]);

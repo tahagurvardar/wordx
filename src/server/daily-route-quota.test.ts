@@ -35,8 +35,8 @@ describe("Daily request quotas", () => {
     expect(await response.json()).toEqual({ error: "RATE_LIMITED" });
   });
 
-  it("caps guest traffic per instance and refuses further bodies without parsing them", async () => {
-    for (let i = 0; i < 600; i++) {
+  it("caps cookie-less guest traffic per instance and refuses further bodies without parsing them", async () => {
+    for (let i = 0; i < 120; i++) {
       const response = await GET(new NextRequest("http://127.0.0.1:3100/api/daily?locale=xx"));
       expect(response.status).toBe(400);
     }
@@ -45,4 +45,32 @@ describe("Daily request quotas", () => {
     expect(response.headers.get("cache-control")).toContain("no-store");
     expect(storage.$queryRaw).not.toHaveBeenCalled();
   });
+
+  it("keeps serving a guest who holds a signed session while cookie-less traffic is throttled", async () => {
+    const { ContentPackWordRepository } = await import("@/adapters/content-pack-word-repository");
+    const { DailyService } = await import("@/server/daily/daily-service");
+    const { signDailySession } = await import("@/server/daily/session-signing");
+    const started = await new DailyService(new ContentPackWordRepository()).start("en", "practice");
+    const cookie = "wordx_daily_en=" + signDailySession(started.session);
+    expect((await GET(new NextRequest("http://127.0.0.1:3100/api/daily?locale=en"))).status).toBe(429);
+    const held = await GET(new NextRequest("http://127.0.0.1:3100/api/daily?locale=en", { headers: { cookie } }));
+    expect(held.status).toBe(200);
+    for (let i = 0; i < 89; i++) await GET(new NextRequest("http://127.0.0.1:3100/api/daily?locale=en", { headers: { cookie } }));
+    expect((await GET(new NextRequest("http://127.0.0.1:3100/api/daily?locale=en", { headers: { cookie } }))).status).toBe(429);
+  });
+
+  it("does not let one signed session spend the shared backstop for everyone else", async () => {
+    const { ContentPackWordRepository } = await import("@/adapters/content-pack-word-repository");
+    const { DailyService } = await import("@/server/daily/daily-service");
+    const { signDailySession } = await import("@/server/daily/session-signing");
+    const daily = new DailyService(new ContentPackWordRepository());
+    const held = async (locale: "tr" | "en") => `wordx_daily_${locale}=` + signDailySession((await daily.start(locale, "practice")).session);
+    const flooder = await held("tr");
+    const bystander = await held("en");
+    expect(bystander).not.toBe(flooder);
+    const request = (cookie: string) => GET(new NextRequest("http://127.0.0.1:3100/api/daily?locale=en", { headers: { cookie } }));
+    for (let i = 0; i < 3_100; i++) await request(flooder);
+    expect((await request(flooder)).status).toBe(429);
+    expect((await request(bystander)).status).toBe(200);
+  }, 30_000);
 });

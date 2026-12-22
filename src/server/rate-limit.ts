@@ -6,6 +6,8 @@ export class InMemoryRateLimiter implements RateLimiter {
   constructor(private readonly now: () => number = Date.now) {}
   async consume(key: string, limit: number, windowSeconds: number): Promise<RateLimitDecision> {
     const current = this.now();
+    // Bounded memory: sweep expired windows once the map grows (per-session keys are attacker-creatable).
+    if (this.buckets.size >= 2_048) for (const [name, entry] of this.buckets) if (entry.resetsAt <= current) this.buckets.delete(name);
     const existing = this.buckets.get(key);
     const bucket = !existing || existing.resetsAt <= current ? { count: 0, resetsAt: current + windowSeconds * 1_000 } : existing;
     bucket.count += 1;

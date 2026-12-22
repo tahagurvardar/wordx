@@ -43,8 +43,21 @@ Searches covered committed credential patterns, unrestricted redirects, public u
 
 - Local/test environments use explicit synthetic fallback secrets and insecure localhost cookies.
 - The capture endpoint exposes synthetic action URLs only when both test classification and the browser-test flag are active.
-- Next.js currently requires inline script/style allowances in the CSP; third-party origins remain disallowed.
+- The CSP keeps `style-src 'unsafe-inline'` because React and Next emit style attributes that a nonce cannot cover. Scripts no longer use `'unsafe-inline'` (see the closure update below). Third-party origins remain disallowed.
 - Restore drills use synthetic credentials and data in a dedicated ignored local directory that is removed after the run.
+
+## Closure update (2026-12-22)
+
+- **CSP:** `src/proxy.ts` now issues a per-request nonce and `script-src 'self' 'nonce-…' 'strict-dynamic'` (built in `src/server/csp.ts`), so an injected inline script or handler cannot run. `base-uri` is `'none'`, production and staging add `upgrade-insecure-requests`, and the static header set gained `X-Frame-Options: DENY`, `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Resource-Policy: same-origin`. The cost is that every page renders dynamically (the root layout reads the nonce). The CSP is no longer set in `next.config.ts`, so there is a single policy. Verified by unit tests and the Chromium E2E assertion that the served nonce matches the header.
+- **Guest Daily rate limit:** the single instance-wide 600/minute bucket let cookie-less flooding lock out every guest. Requests with a valid server-signed Daily cookie now spend their own 90/minute per-session budget (key is an HMAC of the cookie), cookie-less requests share a 120/minute start budget, and a 3,000/minute backstop, charged only for requests inside their own session budget, bounds the total. In-memory buckets sweep expired windows past 2,048 keys. Signed-in routes are unchanged (shared `QuotaBucket`, fail closed).
+- **Content:** unapproved packs cannot be served in `preview`, `staging` or `production`; the preview variables make the server refuse to start there.
+
+### Limitations that remain after this pass
+
+- Guest quotas are per server instance and are not shared across serverless instances; a distributed attacker can multiply them by the instance count. A client that collects about 34 signed sessions from the start budget and replays them can still exhaust the 3,000/minute backstop for that instance. A shared guest store would need a database or paid service, which this release does not add.
+- No client address is trusted for guests (no verified ingress yet), so one abusive network cannot be isolated from others.
+- `style-src 'unsafe-inline'` remains. CSP violation reporting is not collected because there is no approved reporting sink.
+- Nonce CSP and dynamic rendering were verified on a local production build only, not behind a real CDN.
 
 ## Deployment prerequisites and remaining risks
 

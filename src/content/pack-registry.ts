@@ -1,4 +1,4 @@
-import { GAME_CONFIG } from "@/config/game";
+import { GAME_CONFIG } from "../config/game";
 
 // Pure policy for which content pack serves which UTC day. Imports no word data, so it is
 // safe to load anywhere. Only an explicit approval plus a UTC-midnight activation can put a
