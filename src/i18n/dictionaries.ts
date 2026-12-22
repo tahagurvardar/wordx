@@ -378,7 +378,7 @@ const en: Dictionary = {
   },
   landing: {
     eyebrow: "An original bilingual word puzzle",
-    title: "Every clue has a word waiting.",
+    title: "Read the clue. Find the word.",
     tagline: "Think Fast. Find the Word.",
     intro:
       "Read the clue, weigh the risk, and find the answer before time runs out. Play in English or Turkish.",
@@ -619,12 +619,12 @@ const en: Dictionary = {
       "Word length and difficulty set the base. Reveals and wrong guesses reduce it; time and combos may add capped bonuses. A correct Risk Answer multiplies the bounded subtotal.",
     accessTitle: "Keyboard and accessibility",
     accessBody:
-      "All actions will be keyboard reachable with visible focus. Timer and score changes will use screen-reader status regions, and reduced-motion preferences are respected.",
+      "Every action is keyboard reachable with a visible focus ring. Timer milestones and score changes are announced through screen-reader status regions, warnings use icons and text as well as color, and reduced-motion preferences are respected.",
   },
   footer: {
     disclaimer:
       "WordX is an original word game and is not affiliated with any television programme or commercial word-game brand.",
-    phase: "v1.0.0",
+    phase: "v2.0 · Lexical Arena",
   },
 };
 
@@ -645,7 +645,7 @@ const tr: Dictionary = {
   },
   landing: {
     eyebrow: "Özgün ve iki dilli bir kelime bulmacası",
-    title: "Her ipucunda bulunmayı bekleyen bir kelime var.",
+    title: "İpucunu oku. Kelimeyi bul.",
     tagline: "Hızlı düşün, kelimeyi bul.",
     intro:
       "İpucunu oku, riski tart ve süre dolmadan yanıtı bul. Türkçe veya İngilizce oyna.",
@@ -886,12 +886,12 @@ const tr: Dictionary = {
       "Kelime uzunluğu ve zorluk tabanı belirler. Açılan harfler ve yanlışlar puanı azaltır; süre ve seri sınırlı bonus ekler. Doğru Riskli Yanıt, sınırlı ara toplamı çarpar.",
     accessTitle: "Klavye ve erişilebilirlik",
     accessBody:
-      "Tüm eylemlere klavyeyle ve görünür odakla erişilebilecek. Süre ve puan değişimleri ekran okuyucu durum alanlarında duyurulacak; azaltılmış hareket tercihi korunacak.",
+      "Tüm eylemlere klavyeyle ve görünür odak halkasıyla erişilir. Süre eşikleri ve puan değişimleri ekran okuyucu durum alanlarında duyurulur; uyarılar renkle birlikte simge ve metinle de gösterilir ve azaltılmış hareket tercihi korunur.",
   },
   footer: {
     disclaimer:
       "WordX özgün bir kelime oyunudur; herhangi bir televizyon programı veya ticari kelime oyunu markasıyla bağlantılı değildir.",
-    phase: "v1.0.0",
+    phase: "v2.0 · Lexical Arena",
   },
 };
 

@@ -4,6 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PlayView } from "@/application/play-service";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { SupportedLocale } from "@/domain/types";
+import { formatCopy, getArenaCopy } from "@/i18n/arena";
+import { Countdown, GameHud, LetterTiles, ResultHero, RoundReview, StatGrid } from "./ui/game";
+import { Icon } from "./ui/icons";
 
 export function VerifiedGame({ locale, mode, dictionary, onReturn }: {
   locale: SupportedLocale;
@@ -15,6 +18,7 @@ export function VerifiedGame({ locale, mode, dictionary, onReturn }: {
   const c = dictionary.classic;
   const rush = dictionary.quickRush;
   const tr = locale === "tr";
+  const copy = getArenaCopy(locale);
   const [view, setView] = useState<PlayView | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -53,7 +57,7 @@ export function VerifiedGame({ locale, mode, dictionary, onReturn }: {
       lock.current = false;
       setPending(false);
     }
-  }, [locale, mode, dictionary, tr]);
+  }, [locale, mode, dictionary, tr, setGuess, setRisk]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -77,37 +81,68 @@ export function VerifiedGame({ locale, mode, dictionary, onReturn }: {
   }, [view, pending, risk, error]);
 
   const seconds = Math.max(0, Math.ceil(((view?.deadline ?? 0) - Math.max(now, view?.frozenUntil ?? 0)) / 1000));
+  const frozen = (view?.frozenUntil ?? 0) > now;
   const last = view?.results.at(-1);
-  return <main className="inner-page shell classic-shell" data-mode={classic ? "classic" : "rush"}>
+  const arenaMode = classic ? "classic" : "rush";
+  const modeName = classic ? dictionary.landing.modes.classic.name : dictionary.landing.modes.quickRush.name;
+  const timed = view && (view.phase === "active" || view.phase === "transitioning");
+  return <main className="game-page shell" data-mode={arenaMode}>
+    {view && view.phase !== "completed" && <GameHud
+      mode={arenaMode}
+      modeLabel={modeName}
+      badge={copy.hud.verified}
+      progress={classic
+        ? { label: formatCopy(copy.hud.roundOf, { n: view.number, total: view.count }), value: view.number, max: view.count }
+        : { label: formatCopy(copy.hud.word, { n: view.number }), value: 0, max: 1, indeterminate: true }}
+      timer={timed ? <div role="timer" aria-live="off"><Countdown seconds={String(seconds)} label={c.time} unit={c.seconds}
+        low={seconds <= 10} lowLabel={copy.hud.timeLow} frozen={frozen} frozenLabel={copy.hud.frozen} /></div> : undefined}
+      score={{ label: c.score, value: String(view.score) }}
+    />}
     <section className="game-card" aria-busy={pending}>
-      <div className="game-kicker">
-        <span>{classic ? dictionary.landing.modes.classic.name : rush.title}</span>
-        {view && <><span>{view.number} / {view.count}</span><span>{c.score} {view.score}</span>
-          {(view.phase === "active" || view.phase === "transitioning") && <span role="timer">
-            {seconds <= 10 && "⚠ "}{(view.frozenUntil ?? 0) > now ? c.freezeActive : c.time} {seconds} s
-          </span>}</>}
-      </div>
-      {error ? <div role="alert"><p>{error}</p>
-        <button className="button button-primary" onClick={() => void send("RESUME")}>{tr ? "Yeniden bağlan" : "Reconnect"}</button>
-        <button className="button" onClick={onReturn}>{c.returnModes}</button>
-      </div> : !view ? <p role="status">{tr ? "Yükleniyor…" : "Loading…"}</p> : view.phase === "completed" ? <>
-        <h1>{classic ? c.summaryTitle : rush.summaryTitle}</h1>
-        <p>{dictionary.account.progressSaved}</p>
-        <p>{c.correctRounds} {view.results.filter(x => x.outcome === "correct").length} / {view.results.length}</p>
-        <ol>{view.results.map(result => <li key={result.answer}>{result.answer} · {result.score.total} · {(result.responseMs / 1000).toFixed(1)} s</li>)}</ol>
-        <button className="button button-primary" onClick={() => void send("START")} disabled={pending}>{classic ? c.newGame : rush.newGame}</button>
-        <button className="button" onClick={onReturn}>{c.returnModes}</button>
+      {error ? <div className="error-panel" role="alert">
+        <p><Icon name="warning" size={18} />{error}</p>
+        <div className="action-row">
+          <button className="button button-primary" onClick={() => void send("RESUME")}><Icon name="refresh" size={16} />{copy.hud.reconnect}</button>
+          <button className="button button-ghost" onClick={onReturn}>{c.returnModes}</button>
+        </div>
+      </div> : !view ? <p className="loading-line" role="status"><Icon name={classic ? "book" : "bolt"} size={18} />{copy.hud.loading}</p> : view.phase === "completed" ? <>
+        <ResultHero
+          mode={arenaMode}
+          eyebrow={`${modeName} · ${copy.hud.verified}`}
+          title={classic ? c.summaryTitle : rush.summaryTitle}
+          intro={copy.results.verifiedNote}
+          scoreLabel={c.score}
+          score={String(view.score)}
+          status={<p className="persistence-status" role="status">{dictionary.account.progressSaved}</p>}
+        />
+        <div className="summary-actions">
+          <button className="button button-primary" onClick={() => void send("START")} disabled={pending}><Icon name={classic ? "play" : "bolt"} size={16} />{classic ? c.newGame : rush.newGame}</button>
+          <button className="button button-ghost" onClick={onReturn}>{c.returnModes}</button>
+        </div>
+        <StatGrid label={c.summaryTitle} items={[[c.correctRounds, `${view.results.filter(x => x.outcome === "correct").length} / ${view.results.length}`]]} />
+        <RoundReview id="verified-review-title" title={classic ? c.roundResults : rush.wordResults} rows={view.results.map((result, index) => ({
+          key: `${index}-${result.answer}`,
+          label: classic ? `${c.round} ${index + 1}` : `${rush.wordProgress} ${index + 1}`,
+          answer: result.answer,
+          outcome: `${result.outcome === "correct" ? c.correct : result.outcome === "skipped" ? rush.skipped : result.outcome === "risk_failed" ? c.riskFailed : c.timedOut} · ${(result.responseMs / 1000).toFixed(1)} s`,
+          success: result.outcome === "correct",
+          score: String(result.score.total),
+        }))} />
       </> : view.word ? <>
-        <p className="clue-label">{view.word.category} · {view.word.length} {c.letters}</p>
-        <h1 className="clue-text">{view.word.clue}</h1>
-        <p aria-label={c.maskedStatus}>{view.word.mask.map(letter => letter ?? "＿").join(" ")}</p>
+        {view.risk && <p className="risk-banner"><Icon name="risk" size={18} /><strong className="risk-badge">{c.riskMode}</strong></p>}
+        <div className="clue-panel">
+          <p className="clue-label">{view.word.category} · {view.word.length} {c.letters}</p>
+          <h1 className="clue-text">{view.word.clue}</h1>
+          <LetterTiles label={formatCopy(c.maskedStatus, { revealed: view.word.mask.filter(letter => letter !== null).length, total: view.word.length })}
+            letters={view.word.mask.map(letter => ({ character: letter, visible: letter !== null }))} />
+        </div>
         <form className="answer-form" onSubmit={event => {
           event.preventDefault();
           if (guess.trim() && !risk && !pending) void send("SUBMIT_GUESS", guess);
         }}>
           <label htmlFor="verified-answer">{c.answerLabel}</label>
           <div className="answer-entry">
-            <input id="verified-answer" ref={input} lang={locale} autoComplete="off" spellCheck={false}
+            <input id="verified-answer" ref={input} lang={locale} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="send"
               maxLength={80} value={guess} onChange={event => setGuess(event.target.value)} disabled={pending || risk} />
             <button className="button button-primary" disabled={pending || risk || !guess.trim()}>{c.submit}</button>
           </div>
@@ -116,22 +151,26 @@ export function VerifiedGame({ locale, mode, dictionary, onReturn }: {
           {view.feedback?.kind === "incorrect" && (tr ? "Yanlış. Tekrar dene." : "Incorrect. Try again.")}
           {view.risk && c.riskFeedback}
         </p>
-        {risk ? <section role="group" aria-label={c.riskConfirmTitle}>
+        {risk ? <section className="risk-confirmation" role="group" aria-label={c.riskConfirmTitle}>
+          <h2><Icon name="risk" size={18} />{c.riskConfirmTitle}</h2>
           <p>{c.riskConfirmBody}</p>
-          <button className="button button-primary" disabled={pending} onClick={() => void send("ACTIVATE_RISK")}>{c.riskConfirmAction}</button>
-          <button className="button button-secondary" onClick={() => setRisk(false)}>{c.cancel}</button>
-        </section> : <div className="action-row">
+          <div className="action-row">
+            <button className="button risk-button" disabled={pending} onClick={() => void send("ACTIVATE_RISK")}>{c.riskConfirmAction}</button>
+            <button className="button button-secondary" onClick={() => setRisk(false)}>{c.cancel}</button>
+          </div>
+        </section> : <div className="mechanic-actions action-bar">
           {classic ? <>
-            <button className="button button-secondary" disabled={pending || view.risk || !view.word.mask.includes(null)} onClick={() => void send("REVEAL")}>{c.reveal}</button>
-            <button className="button button-secondary" disabled={pending || !view.canFreeze} onClick={() => void send("FREEZE")}>{c.freeze}</button>
-            <button className="button button-secondary" disabled={pending || view.risk} onClick={() => setRisk(true)}>{c.risk}</button>
-          </> : <button className="button button-secondary" disabled={pending} onClick={() => void send("SKIP")}>{rush.skip.replace("{seconds}", "1")}</button>}
+            <button className="button button-tool" disabled={pending || view.risk || !view.word.mask.includes(null)} onClick={() => void send("REVEAL")}><Icon name="eye" size={18} />{c.reveal}</button>
+            <button className="button button-tool" disabled={pending || !view.canFreeze} onClick={() => void send("FREEZE")}><Icon name="snow" size={18} />{c.freeze}</button>
+            <button className="button button-tool risk-button" disabled={pending || view.risk} onClick={() => setRisk(true)}><Icon name="risk" size={18} />{c.risk}</button>
+          </> : <button className="button button-tool quick-skip" disabled={pending} onClick={() => void send("SKIP")}><Icon name="skip" size={18} />{rush.skip.replace("{seconds}", "1")}</button>}
         </div>}
-      </> : last && <>
-        <h1>{last.outcome === "correct" ? c.correct : last.outcome === "skipped" ? rush.skipped : last.outcome === "risk_failed" ? c.riskFailed : c.timedOut}</h1>
-        <p>{last.answer} · {last.score.total}</p>
-        {classic && <button className="button button-primary" disabled={pending} onClick={() => void send("ADVANCE")}>{view.number === view.count ? c.viewResults : c.nextRound}</button>}
-      </>}
+      </> : last && <section className="resolution-panel" data-success={last.outcome === "correct" || undefined}>
+        <p className="outcome-label"><Icon name={last.outcome === "correct" ? "check" : "cross"} size={16} />{last.outcome === "correct" ? c.correct : last.outcome === "skipped" ? rush.skipped : last.outcome === "risk_failed" ? c.riskFailed : c.timedOut}</p>
+        <p className="resolved-answer"><span>{c.correctAnswer}</span><strong>{last.answer}</strong></p>
+        <dl className="score-breakdown"><div className="score-total"><dt>{c.roundScore}</dt><dd>{last.score.total}</dd></div></dl>
+        {classic && <button className="button button-primary resolution-action" disabled={pending} onClick={() => void send("ADVANCE")}>{view.number === view.count ? c.viewResults : c.nextRound}<Icon name="arrow" size={18} /></button>}
+      </section>}
     </section>
   </main>;
 }

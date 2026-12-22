@@ -9,6 +9,11 @@ import type { DailyProgressSummary } from "@/domain/repositories";
 import type { SupportedLocale } from "@/domain/types";
 import type { DailyPublicState } from "@/server/daily/daily-service";
 import { getDictionary } from "@/i18n/dictionaries";
+import { getArenaCopy } from "@/i18n/arena";
+import { Countdown, FirstGameTip, GameHud, LetterTiles, ResultHero, RoundReview, StatGrid } from "./ui/game";
+import { Icon } from "./ui/icons";
+import { DailyStatus } from "./ui/mode-card";
+import { usePracticeResult } from "./ui/practice";
 
 const COPY = {
   en: {
@@ -32,6 +37,8 @@ interface DailyMeta { date: string; challengeNumber: number }
 export function DailyChallengeGame({ locale, meta }: { locale: SupportedLocale; meta: DailyMeta }) {
   const copy = COPY[locale];
   const accountCopy = getDictionary(locale).account;
+  const arena = getArenaCopy(locale);
+  const number = useMemo(() => new Intl.NumberFormat(locale === "tr" ? "tr-TR" : "en-US", { maximumFractionDigits: 1 }), [locale]);
   const progressRepository = useMemo(() => new BrowserDailyProgressRepository(), []);
   const [state, setState] = useState<DailyPublicState | null>(null);
   const [progress, setProgress] = useState<DailyProgressSummary>({ currentStreak: 0, bestStreak: 0, completions: [] });
@@ -116,6 +123,14 @@ export function DailyChallengeGame({ locale, meta }: { locale: SupportedLocale; 
     if (!loading && state?.phase === "active") inputRef.current?.focus();
   }, [state?.phase, state?.roundNumber, loading]);
 
+  // Guest results join the local practice history once per date and mode.
+  const completion = state?.phase === "completed" ? state.completion : null;
+  const practiceRecord = useMemo(() => completion && state && persistence === "guest" ? {
+    id: `daily:${locale}:${state.date}:${state.mode}`, mode: "daily" as const, locale, score: completion.score,
+    correct: completion.correctRounds, total: state.totalRounds, completedAt: completion.completedAt,
+  } : null, [completion, locale, persistence, state]);
+  const comparison = usePracticeResult(practiceRecord, arena, number.format);
+
   const start = async (mode: "official" | "practice") => {
     setFeedback(""); setGuess("");
     await request({ operation: "start", mode });
@@ -132,50 +147,108 @@ export function DailyChallengeGame({ locale, meta }: { locale: SupportedLocale; 
     setGuess("");
   };
 
-  if (loading && !state) return <main className="inner-page shell classic-shell"><p role="status">{copy.eyebrow}…</p></main>;
+  if (loading && !state) return <main className="inner-page shell classic-shell" data-mode="daily"><p className="loading-line" role="status"><Icon name="sun" size={18} />{copy.eyebrow}…</p></main>;
 
   if (!state) {
-    return <main className="inner-page shell">
-      <header className="page-heading page-heading-wide"><p className="eyebrow"><span aria-hidden="true" />{copy.eyebrow}</p><h1>{copy.title}</h1><p>{copy.intro}</p></header>
+    return <main className="inner-page shell daily-page" data-mode="daily">
+      <section className="mode-intro">
+        <p className="eyebrow"><Icon name="sun" size={16} />{copy.eyebrow}</p>
+        <h1>{copy.title}</h1>
+        <p>{copy.intro}</p>
+      </section>
       <section className="recovery-panel daily-start" aria-labelledby="daily-start-title">
         <p className="game-kicker"><span>{copy.challenge} #{meta.challengeNumber}</span><span>{meta.date} UTC</span></p>
         <h2 id="daily-start-title">{officialComplete ? copy.completedToday : copy.official}</h2>
         {officialComplete && <p>{copy.completedToday}</p>}
         <div className="quick-start-actions">
-          {!officialComplete && <button className="button button-primary" onClick={() => void start("official")}>{copy.start}</button>}
+          {!officialComplete && <button className="button button-primary button-large" onClick={() => void start("official")}><Icon name="sun" size={18} />{copy.start}</button>}
           {officialComplete && <button className="button button-primary" onClick={() => void start("practice")}>{copy.startPractice}</button>}
-          <Link className="button button-secondary" href={`/${locale}/play`}>{copy.returnModes}</Link>
+          <Link className="button button-ghost" href={`/${locale}/play`}>{copy.returnModes}</Link>
         </div>
         {feedback && <p className="game-feedback" role="alert">{feedback}</p>}
       </section>
+      <DailyStatus locale={locale} copy={arena} />
     </main>;
   }
 
   if (state.phase === "completed" && state.completion) {
     const completion = state.completion;
-    return <main className="inner-page shell">
-      <header className="summary-heading"><p className="eyebrow"><span aria-hidden="true" />{state.mode === "official" ? copy.official : copy.practice} · #{state.challengeNumber}</p><h1>{copy.summary}</h1><p>{copy.summaryIntro}</p>{state.mode === "official" && <p className="persistence-status" role="status">{persistence === "saved" ? accountCopy.progressSaved : persistence === "failed" ? accountCopy.savingFailed : accountCopy.deviceLocal}</p>}<div className="summary-score"><span>{copy.score}</span><strong>{completion.score}</strong></div></header>
-      <section className="summary-grid" aria-label={copy.summary}>
-        <div><span>{copy.correctRounds}</span><strong>{completion.correctRounds} / {state.totalRounds}</strong></div><div><span>{copy.incorrectGuesses}</span><strong>{completion.incorrectGuesses}</strong></div><div><span>{copy.bestCombo}</span><strong>{completion.bestCombo}</strong></div>
-        <div><span>{copy.average}</span><strong>{completion.averageCorrectMilliseconds === null ? "—" : `${(completion.averageCorrectMilliseconds / 1_000).toFixed(1)} s`}</strong></div><div><span>{copy.reveals}</span><strong>{completion.revealsUsed}</strong></div><div><span>{copy.streak} / {copy.bestStreak}</span><strong>{progress.currentStreak} / {progress.bestStreak}</strong></div>
-      </section>
-      <section className="round-list"><h2>{copy.review}</h2><ol>{state.review.map((round) => <li key={round.roundNumber}><span>{copy.round} {round.roundNumber}</span><strong>{round.answer}</strong><span>{round.outcome === "correct" ? copy.correct : copy.timedOut}</span><b>+{round.score}</b></li>)}</ol></section>
-      <div className="summary-actions"><button className="button button-primary" onClick={() => void start("practice")}>{copy.startPractice}</button><Link className="button button-secondary" href={`/${locale}/play`}>{copy.returnModes}</Link></div>
+    return <main className="inner-page shell summary-page" data-mode="daily">
+      <ResultHero
+        mode="daily"
+        eyebrow={`${state.mode === "official" ? copy.official : copy.practice} · #${state.challengeNumber}`}
+        title={copy.summary}
+        intro={copy.summaryIntro}
+        scoreLabel={copy.score}
+        score={number.format(completion.score)}
+        status={state.mode === "official" ? <p className="persistence-status" role="status">{persistence === "saved" ? accountCopy.progressSaved : persistence === "failed" ? accountCopy.savingFailed : accountCopy.deviceLocal}</p> : undefined}
+        comparison={comparison}
+      />
+      <div className="summary-actions"><button className="button button-primary" onClick={() => void start("practice")}>{copy.startPractice}</button><Link className="button button-ghost" href={`/${locale}/play`}>{copy.returnModes}</Link></div>
+      <StatGrid label={copy.summary} items={[
+        [copy.correctRounds, `${completion.correctRounds} / ${state.totalRounds}`],
+        [copy.incorrectGuesses, completion.incorrectGuesses],
+        [copy.bestCombo, completion.bestCombo],
+        [copy.average, completion.averageCorrectMilliseconds === null ? "—" : `${number.format(completion.averageCorrectMilliseconds / 1_000)} s`],
+        [copy.reveals, completion.revealsUsed],
+        [`${copy.streak} / ${copy.bestStreak}`, `${progress.currentStreak} / ${progress.bestStreak}`],
+      ]} />
+      <RoundReview id="daily-review-title" title={copy.review} rows={state.review.map((round) => ({
+        key: round.roundNumber,
+        label: `${copy.round} ${round.roundNumber}`,
+        answer: round.answer,
+        outcome: round.outcome === "correct" ? copy.correct : copy.timedOut,
+        success: round.outcome === "correct",
+        score: `+${number.format(round.score)}`,
+      }))} />
+      <DailyStatus locale={locale} copy={arena} />
     </main>;
   }
 
   const word = state.word;
   const isResolved = state.phase === "resolved";
-  return <main className="classic-page shell">
-    <div className="classic-progress"><span style={{ width: `${(state.roundNumber / state.totalRounds) * 100}%` }} /></div>
-    <div className="classic-layout"><section className="game-card">
-      <p className="game-kicker"><span>{copy.challenge} #{state.challengeNumber} · {state.mode === "official" ? copy.official : copy.practice}</span><span>{copy.round} {state.roundNumber} {copy.of} {state.totalRounds}</span></p>
-      {word && <><p className="clue-label">{copy.clue}</p><h1 className="clue-text">{word.clue}</h1><p className="quick-category">{copy.category}: {word.category} · {word.answerLength} {copy.letters}</p><div className="masked-word" aria-label={`${word.answerLength} ${copy.letters}`}>{Array.from({ length: word.answerLength }, (_, index) => <span className={word.revealed?.index === index ? "is-visible" : ""} key={index}>{word.revealed?.index === index ? word.revealed.character : "•"}</span>)}</div></>}
-      {!isResolved && <form className="answer-form" onSubmit={submit}><label htmlFor="daily-answer">{copy.answer}</label><div className="answer-entry"><input id="daily-answer" ref={inputRef} value={guess} onChange={(event) => setGuess(event.target.value)} autoComplete="off" placeholder={copy.placeholder} /><button className="button button-primary" disabled={loading}>{copy.submit}</button></div><button className="button button-secondary quick-skip" type="button" disabled={!state.revealAvailable || loading} onClick={() => void request({ operation: "reveal" })}>{state.revealAvailable ? copy.reveal : copy.revealSpent}</button></form>}
-      {isResolved && state.resolution && <section className="resolution-panel"><p className="outcome-label">{state.resolution.outcome === "correct" ? copy.correct : copy.timedOut}</p><p className="resolved-answer"><span>{copy.resolved}</span><strong>{state.resolution.answer}</strong></p><dl className="score-breakdown"><div className="score-total"><dt>{copy.score}</dt><dd>+{state.resolution.score.total}</dd></div></dl><button className="button button-primary resolution-action" onClick={() => void request({ operation: "advance" })}>{state.roundNumber === state.totalRounds ? copy.results : copy.next}</button></section>}
-      {feedback === copy.unavailable && <button className="button button-secondary" onClick={() => window.location.reload()}>{locale === "tr" ? "Yeniden bağlan" : "Reconnect"}</button>}
+  const seconds = isResolved ? 0 : remaining;
+  return <main className="game-page shell" data-mode="daily">
+    <GameHud
+      mode="daily"
+      modeLabel={`${copy.challenge} #${state.challengeNumber}`}
+      badge={state.mode === "official" ? arena.hud.official : arena.hud.practice}
+      progress={{ label: `${copy.round} ${state.roundNumber} ${copy.of} ${state.totalRounds}`, value: state.roundNumber, max: state.totalRounds }}
+      timer={<Countdown seconds={number.format(seconds)} label={copy.time} unit={copy.seconds} low={!isResolved && seconds <= 10} lowLabel={arena.hud.timeLow} />}
+      score={{ label: copy.score, value: number.format(state.score) }}
+    >
+      <div className="hud-combo"><span className="hud-label">{copy.combo}</span><strong>×{number.format(state.combo)}</strong></div>
+    </GameHud>
+    <section className="game-card">
+      {word && <div className="clue-panel">
+        <p className="clue-label">{copy.clue}</p>
+        <h1 className="clue-text">{word.clue}</h1>
+        <p className="quick-category">{copy.category}: {word.category} · {word.answerLength} {copy.letters}</p>
+        <LetterTiles label={`${word.answerLength} ${copy.letters}`} letters={Array.from({ length: word.answerLength }, (_, index) => ({
+          character: word.revealed?.index === index ? word.revealed.character : null,
+          visible: word.revealed?.index === index,
+        }))} />
+      </div>}
+      {!isResolved && <form className="answer-form" onSubmit={submit}>
+        <label htmlFor="daily-answer">{copy.answer}</label>
+        <div className="answer-entry">
+          <input id="daily-answer" ref={inputRef} value={guess} onChange={(event) => setGuess(event.target.value)} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="send" lang={locale} placeholder={copy.placeholder} />
+          <button className="button button-primary" disabled={loading}>{copy.submit}</button>
+        </div>
+        <div className="action-bar">
+          <button className="button button-tool quick-skip" type="button" disabled={!state.revealAvailable || loading} onClick={() => void request({ operation: "reveal" })}><Icon name="eye" size={18} />{state.revealAvailable ? copy.reveal : copy.revealSpent}</button>
+        </div>
+      </form>}
+      {isResolved && state.resolution && <section className="resolution-panel" data-success={state.resolution.outcome === "correct" || undefined}>
+        <p className="outcome-label"><Icon name={state.resolution.outcome === "correct" ? "check" : "cross"} size={16} />{state.resolution.outcome === "correct" ? copy.correct : copy.timedOut}</p>
+        <p className="resolved-answer"><span>{copy.resolved}</span><strong>{state.resolution.answer}</strong></p>
+        <dl className="score-breakdown"><div className="score-total"><dt>{copy.score}</dt><dd>+{number.format(state.resolution.score.total)}</dd></div></dl>
+        <button className="button button-primary resolution-action" onClick={() => void request({ operation: "advance" })}>{state.roundNumber === state.totalRounds ? copy.results : copy.next}<Icon name="arrow" size={18} /></button>
+      </section>}
+      {feedback === copy.unavailable && <button className="button button-secondary" onClick={() => window.location.reload()}><Icon name="refresh" size={16} />{arena.hud.reconnect}</button>}
       <p className="game-feedback" role="status" aria-live="polite">{feedback || (state.incorrectGuesses > 0 && !isResolved ? copy.incorrect : "")}</p>
-    </section><aside className="status-panel" aria-label={copy.eyebrow}><div className="timer-metric"><span>{copy.time}</span><strong>{isResolved ? 0 : remaining}</strong><small>{copy.seconds}</small></div><div><span>{copy.score}</span><strong>{state.score}</strong></div><div><span>{copy.combo}</span><strong>{state.combo}</strong></div><div><span>{copy.incorrectGuesses}</span><strong>{state.incorrectGuesses}</strong></div></aside></div>
+    </section>
+    <FirstGameTip id="daily" label={arena.tips.label} text={arena.tips.daily} dismissLabel={arena.tips.dismiss} />
     <div className="sr-only" aria-live="assertive">{remaining === 5 || remaining === 10 ? `${remaining} ${copy.seconds}` : ""}</div>
   </main>;
 }
