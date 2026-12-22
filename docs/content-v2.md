@@ -1,11 +1,56 @@
-# WordX editorial candidates
+# WordX content packs
 
-The active Classic and Quick Rush fixture list still has 12 entries per locale. Daily v1 remains immutable at 60 entries per locale and five words per UTC day, a 12-day permutation cycle.
+| Pack | Kind | Entries per locale | State |
+| --- | --- | --- | --- |
+| `daily-v1` | Daily | 60 | Live since 2026-01-01T00:00:00Z. Immutable, sha256 pinned. |
+| `fixtures-v1` | Practice (Classic, Quick Rush) | 12 | Live. Bundled with the client. |
+| `daily-v2` | Daily | 150 | Candidate. `pending-human-review`, no activation date. |
+| `practice-v2` | Practice | 210 (150 + 60 inherited) | Candidate. `pending-human-review`, no activation date. |
 
-The MIT-licensed candidate in `src/content/word-packs/arena-draft.ts` has 150 original AI-authored entries in each language. Each of the five categories has ten entries per difficulty. The candidate practice pool combines those 150 entries with 60 existing WordX v1 entries in each language. The modes intentionally share vocabulary. All candidates are inactive. No human review or activation date has been recorded.
+Source of the candidates: `src/content/word-packs/arena-draft.ts` (150 original MIT rows, five categories,
+ten entries per category and difficulty). Editorial status: [editorial-review-v2.md](editorial-review-v2.md)
+(AI-assisted only) and [human-review-checklist-v2.md](human-review-checklist-v2.md) (open).
 
-Run `npm run content:validate` and `npm test`. The simulation uses a separate configuration to check all 30 five-word days, input order independence, UTC midnight, replay and practice coverage. A cycle boundary may repeat a word from the prior cycle. The public corpus makes lookup possible.
+## How a pack becomes live
 
-Before release, a native editor for each language should resolve ambiguous clues, category drift, regional spelling and difficulty. No aliases are accepted. Keep the NFC and locale-specific uppercase rules, including Turkish dotted and dotless I. Record any future aliases explicitly with tests for collisions.
+`src/content/pack-registry.ts` is the single policy. A pack serves production traffic only when
+`approval === "approved"` and its `activationUTC` (00:00:00.000Z) has passed. The Daily pack for a day is the
+approved pack with the latest activation at or before that day, so a past day never changes pack.
 
-Publish approved rows as a separate immutable version with a new UTC epoch. Resolve the pack by challenge date, keep old results and sessions bound to their original versions, and test the cutoff before switching live loaders. Never replace v1 data or derive old answers from a newly shuffled pool.
+- Cycles: each pack permutes its own words per cycle starting at its activation date (`cycleEpoch`).
+  daily-v2 has 150 words and 5 per day, so one 30-day cycle. Public challenge numbers keep counting from
+  `2026-01-01` across packs.
+- Sessions and results keep the `contentVersion` they were created with. Resuming a session is allowed only
+  when its version equals the pack resolved for its UTC date. `DailyAttempt` rows, XP and history are not touched.
+- `ContentPackWordRepository` returns no words for a pack that is not servable. The daily-v2 module is loaded
+  lazily, so unapproved text is not even imported on the live path. Guest imports of a `daily-v2` record fail
+  closed until the pack is live.
+- practice-v2 is loaded with `loadPracticePack` (`src/adapters/practice-pack.ts`). Classic and Quick Rush still
+  read the 12-word `fixtures-v1` list bundled in the client, because putting 210 unreviewed answers in the
+  public client bundle was rejected. Wiring them to server-delivered words is a prerequisite for activating
+  practice-v2 and is not done in this release.
+
+## Isolated local preview
+
+For verification only, and only with `WORDX_ENVIRONMENT=local` or `test`:
+
+```
+WORDX_CONTENT_PREVIEW=daily-v2,practice-v2
+WORDX_CONTENT_PREVIEW_FROM=2026-06-01   # UTC date key from which the candidate replaces the live pack
+```
+
+`readServerEnvironment` throws in `preview`, `staging` and `production`, and accepts only unapproved versions.
+Never set these variables in a deployment.
+
+## Verification
+
+`npm run content:validate` (schema, daily-v1 hash, unscheduled candidates) and `npm test` cover: 150 balanced
+entries per locale, no collision with inherited answers, every word exactly once per 30-day cycle, independence
+from input order, UTC midnight, difficulty mix (50/50/50 per cycle), the 25 second Daily timer limits, the
+210-word practice coverage and Classic difficulty curve, v1 session compatibility across the pack boundary, and
+the production gate. Text rules: NFC, Turkish dotted/dotless I, no aliases.
+
+## Activating later
+
+Follow the activation section of the human review checklist. Add a new pack version rather than editing an
+existing one, and never derive old answers from a newly shuffled pool.

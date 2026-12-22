@@ -54,7 +54,7 @@ async function handle(request: NextRequest) {
     if (command && command.operation !== "start" && (command.attempt || command.revision !== undefined)) {
       return reply({ error: "SESSION_EXPIRED" }, 409);
     }
-    const daily = new DailyService(new ContentPackWordRepository(), () => now);
+    const daily = new DailyService(new ContentPackWordRepository(getServerEnvironment().contentPreview), () => now, getServerEnvironment().contentPreview);
     if (!session && !command) return reply({ state: null, persistence: "guest" });
     const result = command?.operation === "start"
       ? await daily.start(locale, command.mode, session)

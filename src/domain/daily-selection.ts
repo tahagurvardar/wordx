@@ -65,7 +65,7 @@ export function selectDailyWords(
   entries: readonly DailyWordEntry[],
   locale: SupportedLocale,
   date: Date,
-  config: { rounds: number; contentVersion: string; rulesVersion: string; challengeEpoch: string } = GAME_CONFIG.daily,
+  config: { rounds: number; contentVersion: string; rulesVersion: string; challengeEpoch: string; numberingEpoch?: string } = GAME_CONFIG.daily,
 ): DailySelection {
   const ids = entries
     .filter((entry) => entry.active && entry.language === locale && entry.contentVersion === config.contentVersion)
@@ -90,7 +90,7 @@ export function selectDailyWords(
 
   return {
     date: dateKey,
-    challengeNumber: dayIndex + 1,
+    challengeNumber: utcDayNumber(dateKey) - utcDayNumber(config.numberingEpoch ?? config.challengeEpoch) + 1,
     cycleNumber,
     wordIds: ordered.slice(offset, offset + config.rounds),
     contentVersion: config.contentVersion,

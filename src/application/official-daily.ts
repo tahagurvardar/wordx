@@ -3,6 +3,8 @@ import { z } from "zod";
 import { ContentPackWordRepository } from "@/adapters/content-pack-word-repository";
 import { PrismaDailyProgressRepository } from "@/adapters/prisma-daily-progress-repository";
 import { GAME_CONFIG } from "@/config/game";
+import { resolveDailyPack } from "@/content/pack-registry";
+import { getServerEnvironment } from "@/server/env";
 import { DailyService, DailyServiceError } from "@/server/daily/daily-service";
 import { dailySessionSchema, type DailySession } from "@/server/daily/session-signing";
 import type { SupportedLocale } from "@/domain/types";
@@ -29,8 +31,10 @@ export function applyDaily(service: DailyService, session: DailySession, command
 }
 
 export async function officialDaily(db: PrismaClient, userId: string, locale: SupportedLocale, command?: Command, now = new Date()) {
-  const service = new DailyService(new ContentPackWordRepository(), () => now);
+  const preview = getServerEnvironment().contentPreview;
+  const service = new DailyService(new ContentPackWordRepository(preview), () => now, preview);
   const day = new Date(utcDateKey(now) + "T00:00:00Z");
+  const contentVersion = resolveDailyPack(day, preview).version;
   const language = locale === "tr" ? "TR" : "EN";
   const repository = new PrismaDailyProgressRepository(db, userId);
   const identity = { userId, day, language } as const;
@@ -48,13 +52,13 @@ export async function officialDaily(db: PrismaClient, userId: string, locale: Su
       const result = await service.start(locale, "official");
       const created = await tx.playSession.create({ data: {
         ...identity, mode: "DAILY_CHALLENGE", state: toJson(result.session), seed: result.session.date,
-        rulesVersion: GAME_CONFIG.daily.rulesVersion, contentVersion: GAME_CONFIG.daily.contentVersion,
+        rulesVersion: GAME_CONFIG.daily.rulesVersion, contentVersion,
         createdAt: now, expiresAt: new Date(day.getTime() + 86_400_000),
       } });
       return { state: result.state, attempt: created.id, revision: 0 };
     }
     if (row.expiresAt <= now || row.createdAt > now || row.rulesVersion !== GAME_CONFIG.daily.rulesVersion ||
-        row.contentVersion !== GAME_CONFIG.daily.contentVersion || row.mode !== "DAILY_CHALLENGE") throw conflict();
+        row.contentVersion !== contentVersion || row.mode !== "DAILY_CHALLENGE") throw conflict();
     if (command && (row.completedAt || (command.operation !== "start" &&
         (command.attempt !== row.id || command.revision !== row.revision)))) throw conflict();
     const stored = dailySessionSchema.parse(row.state);

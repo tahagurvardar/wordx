@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isPreviewDate, PACK_POLICIES, type ContentPreview } from "@/content/pack-registry";
 import { OperationalError } from "./operations/errors";
 
 const environmentSchema = z.enum(["local", "test", "preview", "staging", "production"]);
@@ -24,8 +25,24 @@ export interface ServerEnvironment {
   resendWebhookSecret?: string;
   cronSecret?: string;
   allowInsecureTestCookies: boolean;
+  /** Isolated local preview of unapproved content packs. Always null in production-like environments. */
+  contentPreview: ContentPreview | null;
 }
 
+function readContentPreview(source: Partial<NodeJS.ProcessEnv>, classification: string): ContentPreview | null {
+  const raw = optional(source.WORDX_CONTENT_PREVIEW);
+  if (!raw) return null;
+  if (!["local", "test"].includes(classification)) {
+    throw new OperationalError("CONFIGURATION", "Content preview is forbidden outside local and test environments.");
+  }
+  const versions = raw.split(",").map((value) => value.trim());
+  const from = optional(source.WORDX_CONTENT_PREVIEW_FROM) ?? "";
+  const candidates = PACK_POLICIES.filter((policy) => policy.approval !== "approved").map((policy) => policy.version);
+  if (!versions.length || versions.some((version) => !candidates.includes(version)) || !isPreviewDate(from)) {
+    throw new OperationalError("CONFIGURATION", "Content preview needs unapproved pack versions and WORDX_CONTENT_PREVIEW_FROM as YYYY-MM-DD.");
+  }
+  return { versions, from };
+}
 function optional(value: string | undefined) { return value?.trim() || undefined; }
 function assertHttps(name: string, value: string) {
   if (new URL(value).protocol !== "https:") throw new OperationalError("CONFIGURATION", `${name} must use HTTPS in production.`);
@@ -92,6 +109,7 @@ export function readServerEnvironment(source: Partial<NodeJS.ProcessEnv> = proce
     resendWebhookSecret: optional(source.RESEND_WEBHOOK_SECRET),
     cronSecret: optional(source.CRON_SECRET),
     allowInsecureTestCookies: source.WORDX_ALLOW_INSECURE_TEST_COOKIES === "1",
+    contentPreview: readContentPreview(source, classification),
   };
   if (productionLike) {
     if (classification === "preview" && publicAccountsEnabled) {

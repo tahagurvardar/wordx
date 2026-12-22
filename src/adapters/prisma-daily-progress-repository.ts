@@ -1,5 +1,7 @@
 import { DailyAttemptSource, Prisma, type PrismaClient } from "@prisma/client";
 import { GAME_CONFIG } from "@/config/game";
+import { resolveDailyPack } from "@/content/pack-registry";
+import { getServerEnvironment } from "@/server/env";
 import { summarizeDailyProgress } from "@/domain/daily-progress";
 import type { DailyCompletionRecord, DailyProgressRepository, DailyProgressSummary } from "@/domain/repositories";
 import type { SupportedLocale } from "@/domain/types";
@@ -13,7 +15,8 @@ export class PrismaDailyProgressRepository implements DailyProgressRepository {
   constructor(private readonly prisma: PrismaClient, private readonly userId: string) {}
 
   async hasOfficialCompletion(locale: SupportedLocale, date: string): Promise<boolean> {
-    return this.hasCompletion(locale, date, `${GAME_CONFIG.daily.rulesVersion}:${GAME_CONFIG.daily.contentVersion}`);
+    const pack = resolveDailyPack(dateValue(date), getServerEnvironment().contentPreview).version;
+    return this.hasCompletion(locale, date, `${GAME_CONFIG.daily.rulesVersion}:${pack}`);
   }
 
   async hasCompletion(locale: SupportedLocale, date: string, version: string): Promise<boolean> {

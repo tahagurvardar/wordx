@@ -3,7 +3,9 @@ import { z } from "zod";
 import { ContentPackWordRepository } from "@/adapters/content-pack-word-repository";
 import { PrismaDailyProgressRepository } from "@/adapters/prisma-daily-progress-repository";
 import { dailyCompletionRecordSchema } from "@/domain/daily-progress";
+import { dailySelectionConfig } from "@/content/pack-registry";
 import { selectDailyWords } from "@/domain/daily-selection";
+import { getServerEnvironment } from "@/server/env";
 
 const importItemSchema = z.object({
   mode: z.enum(["official", "practice"]).default("official"),
@@ -22,7 +24,8 @@ export class GuestImportService {
   async import(userId: string, input: unknown): Promise<GuestImportSummary> {
     const parsed = guestImportInputSchema.parse(input);
     const summary: GuestImportSummary = { imported: 0, alreadyExisted: 0, rejected: 0 };
-    const content = new ContentPackWordRepository();
+    const preview = getServerEnvironment().contentPreview;
+    const content = new ContentPackWordRepository(preview);
     const repository = new PrismaDailyProgressRepository(this.prisma, userId);
     const today = this.now().toISOString().slice(0, 10);
     for (const item of parsed.records) {
@@ -34,8 +37,11 @@ export class GuestImportService {
       const record = result.data;
       let selection;
       try {
+        const noon = new Date(`${record.date}T12:00:00.000Z`);
+        const config = dailySelectionConfig(noon, preview);
+        if (config.contentVersion !== record.contentVersion) throw new Error("Pack mismatch.");
         const pool = await content.listActive(record.locale, record.contentVersion);
-        selection = selectDailyWords(pool, record.locale, new Date(`${record.date}T12:00:00.000Z`));
+        selection = selectDailyWords(pool, record.locale, noon, config);
       }
       catch { summary.rejected += 1; continue; }
       if (selection.rulesVersion !== record.rulesVersion || selection.contentVersion !== record.contentVersion ||
