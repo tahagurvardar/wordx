@@ -28,8 +28,9 @@ describe("daily-v2 candidate pack", () => {
 
   it("resolves every editorial problem found in review", () => {
     const row = (locale: "tr" | "en", id: string) => DAILY_V2_WORDS.find((word) => word.id === `daily-v2-${locale}-${id}`)!;
-    expect(row("tr", "116").answerDisplay).toBe("tavuskuşu");
-    expect(row("tr", "127").answerDisplay).toBe("devekuşu");
+    expect(row("tr", "116").answerDisplay).toBe("kelebek");
+    expect(row("tr", "127").answerDisplay).toBe("leylek");
+    expect(row("tr", "128").answerDisplay).toBe("ıstakoz");
     expect(row("tr", "130").answerDisplay).toBe("somon");
     expect(row("tr", "228").answerDisplay).toBe("tepsi");
     expect(row("tr", "326").answerDisplay).toBe("reçel");
@@ -41,7 +42,7 @@ describe("daily-v2 candidate pack", () => {
     expect(row("en", "509").answerDisplay).toBe("taxi");
     // Spelling-variant and homonym risks removed from the draft.
     const answers = DAILY_V2_WORDS.map((word) => word.answerDisplay);
-    for (const risky of ["harbor", "mersin", "peygamberdevesi", "nihale", "pekmez", "muskat", "havalimanı", "tokmak"]) {
+    for (const risky of ["harbor", "mersin", "peygamberdevesi", "tavus", "tavuskuşu", "devekuşu", "guguk", "nihale", "pekmez", "muskat", "havalimanı", "tokmak"]) {
       expect(answers).not.toContain(risky);
     }
   });

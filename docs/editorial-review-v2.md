@@ -15,16 +15,17 @@ ambiguity, clue leakage, and category fit. Mechanical checks (Zod schema, NFC, d
 clues, clue-stem leakage, 5 categories x 3 difficulties x 10 rows) run in `npm run content:validate`
 and `npm test`. Automated checks cannot judge register, cultural fit or true difficulty.
 
-## Corrections (31 rows)
+## Corrections (32 rows)
 
 | Row | Before (EN / TR) | After (EN / TR) | Reason |
 | --- | --- | --- | --- |
 | 109 | rabbit / tavşan | same | TR clue called a rabbit "kemirgen benzeri"; rabbits are lagomorphs. New clue on ears, tail and burrow. |
 | 110 | elephant / fil | same | EN clue was ungrammatical ("mammal uses its nose as a hose"). |
 | 114 | dolphin / yunus | same | TR clue ("sürü hâlinde, ıslık") also fit other cetaceans; now stresses play and bow-riding. |
-| 116 | peacock / tavus | peacock / tavuskuşu | "tavus" was the incomplete form; clue said "adındaki ilk sözcük". |
+| 116 | peacock / tavus | butterfly / kelebek | "tavus" is incomplete and TDK writes "tavus kuşu" as two words, so there is no single-word answer. Concept replaced. |
 | 118, 121, 520, 523, 120 | British spellings and "above its back" | US spellings (mollusk, swiveling, artifacts, travelers) | Match inherited daily-v1 US English; fixed camel clue wording. |
-| 127 | mantis / peygamberdevesi | ostrich / devekuşu | TDK writes "peygamber devesi" as two words, so no valid single-word answer. Concept replaced. |
+| 127 | mantis / peygamberdevesi | stork / leylek | TDK writes "peygamber devesi" and "deve kuşu" (the first replacement tried) as two words. Concept replaced. |
+| 128 | cuckoo / guguk | lobster / ıstakoz | TDK gives the bird sense of "guguk" only as a pointer to "guguk kuşu". Concept replaced. |
 | 130 | sturgeon / mersin | salmon / somon | "mersin" is also a city; the old clue mixed the two. Concept replaced. |
 | 206 | bed / yatak | same | TR clue mixed in the riverbed sense; one meaning only. |
 | 213 | kettle / çaydanlık | same | TR clue now describes the kettle, not the tea set. |
@@ -46,6 +47,14 @@ and `npm test`. Automated checks cannot judge register, cultural fit or true dif
 | 515 | harbor / liman | sail / yelken | US "harbor" against "harbour", and "port". |
 | 517 | station / istasyon | same | Clue gave away neighbouring answers "platform" / "peron". |
 | 527 | itinerary / rota | parachute / paraşüt | An itinerary is not a route; "güzergâh" is a synonym of "rota". |
+
+## Dictionary check (second AI pass, 2026-12-22)
+
+All 150 Turkish answers were looked up in the TDK dictionary (`sozluk.gov.tr/gts`). The first run found
+`tavuskuşu` (116) and `devekuşu` (127), both introduced by the first pass, to have no headword. After the
+replacements above every answer has one. `somon`, `tirbuşon`, `termostat`, `krater`, `gayzer`, `feribot` and
+`viyadük` are headwords that TDK defines only by pointing to a synonym or longer form; an editor should
+decide whether to keep them. A headword match does not prove that a clue fits.
 
 ## Remaining risks the AI review could not close
 
