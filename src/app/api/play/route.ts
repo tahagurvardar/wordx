@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PlayConflict, PlayService } from "@/application/play-service";
+import { getServerEnvironment } from "@/server/env";
 import { getPrisma } from "@/server/database";
 import { getServerSession } from "@/server/session";
 import { publicAccountsEnabled, accountsUnavailableResponse } from "@/server/public-accounts";
@@ -19,7 +20,7 @@ export async function POST(request: Request) {
     const db = getPrisma();
     const quota = await new DatabaseRateLimiter(db).consume(sensitiveRateLimitKey("play", userId), 180, 60);
     if (!quota.allowed) return reply({ error: "RATE_LIMITED" }, 429);
-    return reply(await new PlayService(db).execute(userId, await boundedJson(request)));
+    return reply(await new PlayService(db, Date.now, getServerEnvironment().contentPreview).execute(userId, await boundedJson(request)));
   } catch (error) {
     if (error instanceof RequestError) return reply({ error: "INVALID_REQUEST" }, error.status);
     if (error instanceof z.ZodError) return reply({ error: "INVALID_ACTION" }, 400);

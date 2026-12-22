@@ -6,9 +6,12 @@ import type { Dictionary } from "@/i18n/dictionaries";
 import type { SupportedLocale } from "@/domain/types";
 import { formatCopy, getArenaCopy } from "@/i18n/arena";
 import { Countdown, GameHud, LetterTiles, ResultHero, RoundReview, StatGrid } from "./ui/game";
+import { usePracticeResult } from "./ui/practice";
+import { validateAnswer } from "@/domain/normalization";
 import { Icon } from "./ui/icons";
 
-export function VerifiedGame({ locale, mode, dictionary, onReturn }: {
+export function VerifiedGame({ locale, mode, dictionary, onReturn, guest = false }: {
+  guest?: boolean;
   locale: SupportedLocale;
   mode: "CLASSIC" | "QUICK_RUSH";
   dictionary: Dictionary;
@@ -28,24 +31,46 @@ export function VerifiedGame({ locale, mode, dictionary, onReturn }: {
   const lock = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const current = useRef<PlayView | null>(null);
+  const storageKey = `wordx:practice-v2:${locale}:${mode}`;
+  const continuation = useRef<string | undefined>(undefined);
   const send = useCallback(async (type: string, answer?: string) => {
     if (lock.current) return;
     lock.current = true;
     setPending(true);
     setError("");
     const state = current.current;
-    const body = !state || type === "START" ? { type: "START", locale, mode }
+    const command = !state || type === "START" ? { type: "START", locale, mode }
       : type === "RESUME" ? { id: state.id, type }
       : { id: state.id, revision: state.revision, type, guess: answer };
     try {
-      const response = await fetch("/api/play", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      let body: unknown = command;
+      if (guest) {
+        let saved: { token: string; id: string } | null = null;
+        if (!state && type === "START") {
+          try { saved = JSON.parse(sessionStorage.getItem(storageKey) ?? "null"); } catch { /* storage unavailable */ }
+        }
+        body = saved ? { command: { type: "RESUME", id: saved.id }, token: saved.token }
+          : { command, token: command.type === "START" ? undefined : continuation.current };
+      }
+      const response = await fetch(guest ? "/api/practice" : "/api/play", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       if (!response.ok) {
+        if (guest && response.status === 409) {
+          try { sessionStorage.removeItem(storageKey); } catch { /* storage unavailable */ }
+          current.current = null;
+        }
         setError(response.status === 401 ? dictionary.account.sessionExpired : response.status === 409
           ? (tr ? "Oyun değişti veya süresi doldu." : "This game changed or expired.")
           : dictionary.account.serviceTemporarilyUnavailable);
         return;
       }
-      const next: PlayView = await response.json();
+      const next: PlayView & { token?: string } = await response.json();
+      if (guest) {
+        continuation.current = next.token;
+        try {
+          if (next.token) sessionStorage.setItem(storageKey, JSON.stringify({ id: next.id, token: next.token }));
+          else sessionStorage.removeItem(storageKey);
+        } catch { /* The live session can continue without browser storage. */ }
+      }
       current.current = next;
       setView(next);
       setNow(next.nowMs);
@@ -57,7 +82,7 @@ export function VerifiedGame({ locale, mode, dictionary, onReturn }: {
       lock.current = false;
       setPending(false);
     }
-  }, [locale, mode, dictionary, tr, setGuess, setRisk]);
+  }, [locale, mode, dictionary, tr, guest, storageKey]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -85,12 +110,18 @@ export function VerifiedGame({ locale, mode, dictionary, onReturn }: {
   const last = view?.results.at(-1);
   const arenaMode = classic ? "classic" : "rush";
   const modeName = classic ? dictionary.landing.modes.classic.name : dictionary.landing.modes.quickRush.name;
+  const badge = guest ? copy.hud.guestPractice : copy.hud.verified;
+  const comparison = usePracticeResult(guest && view?.phase === "completed" ? {
+    id: arenaMode + ":" + view.id, mode: arenaMode, locale, score: view.score,
+    correct: view.results.filter(r => r.outcome === "correct").length,
+    total: view.results.length, completedAt: new Date(view.nowMs).toISOString(),
+  } : null, copy, String);
   const timed = view && (view.phase === "active" || view.phase === "transitioning");
   return <main className="game-page shell" data-mode={arenaMode}>
     {view && view.phase !== "completed" && <GameHud
       mode={arenaMode}
       modeLabel={modeName}
-      badge={copy.hud.verified}
+      badge={badge}
       progress={classic
         ? { label: formatCopy(copy.hud.roundOf, { n: view.number, total: view.count }), value: view.number, max: view.count }
         : { label: formatCopy(copy.hud.word, { n: view.number }), value: 0, max: 1, indeterminate: true }}
@@ -108,12 +139,12 @@ export function VerifiedGame({ locale, mode, dictionary, onReturn }: {
       </div> : !view ? <p className="loading-line" role="status"><Icon name={classic ? "book" : "bolt"} size={18} />{copy.hud.loading}</p> : view.phase === "completed" ? <>
         <ResultHero
           mode={arenaMode}
-          eyebrow={`${modeName} · ${copy.hud.verified}`}
+          eyebrow={`${modeName} · ${badge}`}
           title={classic ? c.summaryTitle : rush.summaryTitle}
-          intro={copy.results.verifiedNote}
+          intro={guest ? copy.practice.note : copy.results.verifiedNote}
           scoreLabel={c.score}
           score={String(view.score)}
-          status={<p className="persistence-status" role="status">{dictionary.account.progressSaved}</p>}
+          status={<p className="persistence-status" role="status">{guest ? comparison?.text : dictionary.account.progressSaved}</p>}
         />
         <div className="summary-actions">
           <button className="button button-primary" onClick={() => void send("START")} disabled={pending}><Icon name={classic ? "play" : "bolt"} size={16} />{classic ? c.newGame : rush.newGame}</button>
@@ -138,13 +169,13 @@ export function VerifiedGame({ locale, mode, dictionary, onReturn }: {
         </div>
         <form className="answer-form" onSubmit={event => {
           event.preventDefault();
-          if (guess.trim() && !risk && !pending) void send("SUBMIT_GUESS", guess);
+          if (validateAnswer(guess, locale).valid && !risk && !pending) void send("SUBMIT_GUESS", guess);
         }}>
           <label htmlFor="verified-answer">{c.answerLabel}</label>
           <div className="answer-entry">
             <input id="verified-answer" ref={input} lang={locale} autoComplete="off" autoCapitalize="none" autoCorrect="off" spellCheck={false} enterKeyHint="send"
               maxLength={80} value={guess} onChange={event => setGuess(event.target.value)} disabled={pending || risk} />
-            <button className="button button-primary" disabled={pending || risk || !guess.trim()}>{c.submit}</button>
+            <button className="button button-primary" disabled={pending || risk || !validateAnswer(guess, locale).valid}>{c.submit}</button>
           </div>
         </form>
         <p role="status" className="game-feedback">

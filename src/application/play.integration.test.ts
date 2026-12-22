@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { getPrisma } from "@/server/database";
 import { developmentWords } from "@/content/fixtures";
+import { practiceV2Words } from "@/content/word-packs/practice-v2";
 import { officialDaily } from "./official-daily";
 import { PlayConflict, PlayService, type PlayView } from "./play-service";
 
@@ -23,6 +24,42 @@ beforeEach(async () => {
 afterAll(() => db.$disconnect());
 
 describe("server-owned play", () => {
+  it.each(["tr", "en"] as const)("pins the %s pack through rollover, completion and replay", async locale => {
+    const clock = { time: Date.parse("2026-12-19T23:59:59Z") };
+    const expanded = new PlayService(db, () => clock.time, { from: "2026-12-20", versions: ["practice-v2"] });
+    const start = (mode: string) => expanded.execute(userId, { type: "START", mode, locale });
+    const send = ({ id, revision }: PlayView, type: string, guess?: string) =>
+      expanded.execute(userId, { id, revision, type, ...(guess ? { guess } : {}) });
+    const old = await start("QUICK_RUSH");
+    clock.time += 1000;
+    expect(await start("QUICK_RUSH")).toMatchObject({ id: old.id, count: 12, contentVersion: "fixtures-v1" });
+    clock.time = old.deadline!;
+    const resume = (id: string) => expanded.execute(userId, { id, type: "RESUME" });
+    expect((await resume(old.id)).phase).toBe("completed");
+    const words = practiceV2Words(locale);
+    const solve = async (view: PlayView) => {
+      const word = words.find(w => w.clue === view.word!.clue)!;
+      expect(view.word).not.toHaveProperty("answerDisplay");
+      expect(view.word!.mask.every(letter => letter === null)).toBe(true);
+      return send(view, "SUBMIT_GUESS", word.answerDisplay);
+    };
+    let classic = await start("CLASSIC");
+    expect(classic).toMatchObject({ count: 10, contentVersion: "practice-v2", deadline: clock.time + 75000 });
+    for (let i = 0; i < 10; i++) classic = await send(await solve(classic), "ADVANCE");
+    expect(classic.phase).toBe("completed");
+    expect(new Set(classic.results.map(r => r.answer)).size).toBe(10);
+    expect((await resume(classic.id)).score).toBe(classic.score);
+    const rush = await start("QUICK_RUSH");
+    expect(rush).toMatchObject({ count: 210, contentVersion: "practice-v2", deadline: clock.time + 60000 });
+    expect((await solve(rush)).results[0].outcome).toBe("correct");
+    clock.time = rush.deadline!;
+    expect((await resume(rush.id)).phase).toBe("completed");
+    await expect(send(rush, "SKIP")).rejects.toThrow(PlayConflict);
+    const where = { userId, verified: true, contentVersion: "practice-v2" };
+    expect(await db.classicGameResult.count({ where })).toBe(1);
+    expect(await db.quickRushGameResult.count({ where })).toBe(1);
+    expect(await db.progressionLedgerEntry.count({ where: { userId, verified: true } })).toBe(3);
+  });
   it("does not disclose the seed or active solution and rejects forged requests, foreign owners and stale actions", async () => {
     const [first, duplicate] = await Promise.all([begin(), begin()]);
     expect(first.id).toBe(duplicate.id);

@@ -77,7 +77,7 @@ export function verifyQuickRushCompletion(input: unknown): { idempotencyKey: str
   return { idempotencyKey: parsed.idempotencyKey, state };
 }
 
-export async function persistClassic(tx: Prisma.TransactionClient, userId: string, idempotencyKey: string, state: ClassicSessionState, verified: boolean) {
+export async function persistClassic(tx: Prisma.TransactionClient, userId: string, idempotencyKey: string, state: ClassicSessionState, verified: boolean, contentVersion = "fixtures-v1") {
   if (state.phase !== "completed") throw new ResultValidationError("Incomplete game.");
   const stats = calculateClassicStatistics(state);
   const completedAt = verified ? new Date(state.clockNowMs) : new Date();
@@ -88,7 +88,7 @@ export async function persistClassic(tx: Prisma.TransactionClient, userId: strin
     correctCount: stats.correctRounds, timedOutCount: stats.timedOutRounds, failedRiskCount: stats.failedRounds,
     incorrectCount: state.rounds.reduce((sum, round) => sum + round.incorrectGuesses, 0), revealCount: stats.totalRevealedLetters,
     freezeUsed: stats.freezeUsed, riskAttemptCount: stats.riskAttempts, riskCorrectCount: stats.riskCorrect, bestCombo: stats.bestCombo,
-    rulesVersion: "classic-r1", contentVersion: "fixtures-v1",
+    rulesVersion: "classic-r1", contentVersion,
     rounds: { create: state.rounds.map((round) => ({
       position: round.roundNumber, wordId: round.wordId, outcome: round.outcome, responseMs: round.responseMs,
       remainingSeconds: round.remainingSeconds, incorrectGuesses: round.incorrectGuesses, revealedIndices: [...round.revealedIndices],
@@ -101,7 +101,7 @@ export async function persistClassic(tx: Prisma.TransactionClient, userId: strin
   return result;
 }
 
-export async function persistQuickRush(tx: Prisma.TransactionClient, userId: string, idempotencyKey: string, state: QuickRushState, verified: boolean) {
+export async function persistQuickRush(tx: Prisma.TransactionClient, userId: string, idempotencyKey: string, state: QuickRushState, verified: boolean, contentVersion = "fixtures-v1") {
   if (state.phase !== "completed") throw new ResultValidationError("Incomplete game.");
   const stats = calculateQuickRushStatistics(state);
   let streak = 0;
@@ -113,7 +113,7 @@ export async function persistQuickRush(tx: Prisma.TransactionClient, userId: str
     durationMs: stats.durationMs, correctCount: stats.correctAnswers, skippedCount: stats.skippedWords,
     timedOutCount: state.results.filter((result) => result.outcome === "timed_out").length,
     incorrectCount: stats.incorrectAttempts, fastestCorrectMs: stats.fastestCorrectMs, averageCorrectMs: stats.correctAnswers ? stats.averageCorrectMs : null,
-    bestStreak, rulesVersion: "quick-rush-r1", contentVersion: "fixtures-v1",
+    bestStreak, rulesVersion: "quick-rush-r1", contentVersion,
     words: { create: state.results.map((result) => ({ position: result.sequence, wordId: result.wordId, outcome: result.outcome,
       responseMs: result.responseMs, incorrectAttempts: result.incorrectAttempts, penaltySeconds: result.penaltySeconds,
       baseScore: result.score.base, speedBonus: result.score.speedBonus, score: result.score.total })) },

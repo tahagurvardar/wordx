@@ -91,11 +91,13 @@ export function ClassicGame({
   dictionary,
   locale,
   signedIn = false,
+  expanded = false,
   publicAccountsEnabled = true,
 }: {
   dictionary: Dictionary;
   locale: SupportedLocale;
   signedIn?: boolean;
+  expanded?: boolean;
   publicAccountsEnabled?: boolean;
 }) {
   const [state, dispatch] = useReducer(
@@ -103,6 +105,7 @@ export function ClassicGame({
       transitionClassic(current, action, developmentWords),
     createIdleClassicState(locale),
   );
+  const serverPlay = signedIn || expanded;
   const [official, setOfficial] = useState<"CLASSIC" | "QUICK_RUSH" | null>(null);
   const [guess, setGuess] = useState("");
   const [riskConfirmation, setRiskConfirmation] = useState(false);
@@ -153,13 +156,13 @@ export function ClassicGame({
     window.history.replaceState(null, "", window.location.pathname + (params.size ? `?${params}` : ""));
     const timer = window.setTimeout(() => {
       if (start === "rush") {
-        if (signedIn) setOfficial("QUICK_RUSH");
+        if (serverPlay) setOfficial("QUICK_RUSH");
         else { setAutoStartRush(true); setShowQuickRush(true); }
-      } else if (signedIn) setOfficial("CLASSIC");
+      } else if (serverPlay) setOfficial("CLASSIC");
       else if (!sessionStorage.getItem(storageKey)) startGameRef.current?.();
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [signedIn, storageKey]);
+  }, [serverPlay, storageKey]);
 
   useEffect(() => {
     const serialized = serializeClassicSnapshot(state);
@@ -257,7 +260,7 @@ export function ClassicGame({
           ? dictionary.classic.timerTen
           : "";
 
-  if (official) return <VerifiedGame locale={locale} mode={official} dictionary={dictionary} onReturn={() => setOfficial(null)} />;
+  if (official) return <VerifiedGame guest={!signedIn} locale={locale} mode={official} dictionary={dictionary} onReturn={() => setOfficial(null)} />;
 
   if (showQuickRush && state.phase === "idle") {
     return (
@@ -290,7 +293,12 @@ export function ClassicGame({
             }}>
               {dictionary.classic.resumeAction}
             </button>
-            <button className="button button-secondary" onClick={() => startGame()}>
+            <button className="button button-secondary" onClick={() => {
+              if (!expanded) return startGame();
+              sessionStorage.removeItem(storageKey);
+              setIgnoreStoredSession(true);
+              setOfficial("CLASSIC");
+            }}>
               {dictionary.classic.discardAction}
             </button>
           </div>
@@ -313,13 +321,13 @@ export function ClassicGame({
             mode="classic" index={1} headingLevel={2} name={dictionary.landing.modes.classic.name} pace={copy.hub.classicPace}
             facts={formatCopy(copy.hub.classicFacts, { rounds: GAME_CONFIG.classic.rounds, seconds: GAME_CONFIG.classic.roundSeconds })}
             summary={dictionary.play.classicDescription} status={details(dictionary.play.classicDetails)}
-            action={<button className="button button-mode" onClick={() => signedIn ? setOfficial("CLASSIC") : startGame()}><Icon name="play" size={16} />{dictionary.play.startClassic}</button>}
+            action={<button className="button button-mode" onClick={() => serverPlay ? setOfficial("CLASSIC") : startGame()}><Icon name="play" size={16} />{dictionary.play.startClassic}</button>}
           />
           <ModeCard
             mode="rush" index={2} headingLevel={2} name={dictionary.landing.modes.quickRush.name} pace={copy.hub.rushPace}
             facts={formatCopy(copy.hub.rushFacts, { seconds: GAME_CONFIG.quickRush.sessionSeconds })}
             summary={dictionary.play.quickRushDescription} status={details(dictionary.play.quickRushDetails)}
-            action={<button className="button button-mode" onClick={() => signedIn ? setOfficial("QUICK_RUSH") : setShowQuickRush(true)}><Icon name="bolt" size={16} />{dictionary.play.startQuickRush}</button>}
+            action={<button className="button button-mode" onClick={() => serverPlay ? setOfficial("QUICK_RUSH") : setShowQuickRush(true)}><Icon name="bolt" size={16} />{dictionary.play.startQuickRush}</button>}
           />
           <ModeCard
             mode="daily" index={3} headingLevel={2} name={dictionary.landing.modes.daily.name} pace={copy.hub.dailyPace}

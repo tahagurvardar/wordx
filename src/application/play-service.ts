@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { type PlaySession, type Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
-import { developmentWords as words } from "@/content/fixtures";
+import { loadPracticePack } from "@/adapters/practice-pack";
+import { resolvePracticePack, type ContentPreview } from "@/content/pack-registry";
+import type { WordEntry } from "@/domain/types";
 import { createIdleClassicState, transitionClassic, type ClassicSessionState } from "@/domain/classic";
 import { createIdleQuickRushState, transitionQuickRush, type QuickRushState } from "@/domain/quick-rush";
 import { validateAnswer } from "@/domain/normalization";
@@ -20,13 +22,14 @@ export const playRequest = z.discriminatedUnion("type", [
 ]);
 
 type Command = z.infer<typeof playRequest>;
-type State = ClassicSessionState | QuickRushState;
-const contentVersion = "fixtures-v1";
+export type PlayState = ClassicSessionState | QuickRushState;
+type State = PlayState;
 const versions = { CLASSIC: "classic-r1", QUICK_RUSH: "quick-rush-r1" };
 const data = (state: State) => JSON.parse(JSON.stringify(state)) as Prisma.InputJsonValue;
 export class PlayConflict extends Error {}
 
-function project(row: PlaySession, state: State, nowMs: number) {
+export function project(row: Pick<PlaySession, "id" | "revision" | "mode" | "contentVersion">,
+  state: State, nowMs: number, words: readonly WordEntry[]) {
   const classic = "rounds" in state;
   const index = classic ? state.currentRoundIndex : state.currentWordIndex;
   const round = classic ? state.currentRound : null;
@@ -34,7 +37,7 @@ function project(row: PlaySession, state: State, nowMs: number) {
   const letters = Array.from(word.answerDisplay);
   const results = classic ? state.rounds : state.results;
   return {
-    id: row.id, revision: row.revision, mode: row.mode, locale: state.locale, nowMs,
+    id: row.id, revision: row.revision, mode: row.mode, contentVersion: row.contentVersion, locale: state.locale, nowMs,
     phase: state.phase, number: index + 1, count: state.wordIds.length, score: state.score,
     deadline: classic ? round?.deadlineMs ?? null : state.deadlineMs,
     transitionUntil: classic ? null : state.transitionUntilMs,
@@ -53,7 +56,14 @@ function project(row: PlaySession, state: State, nowMs: number) {
 }
 export type PlayView = ReturnType<typeof project>;
 
-function transition(state: State, command: Exclude<Command, { type: "START" }>, nowMs: number): State {
+export function startPlay({ mode, locale }: Extract<Command, { type: "START" }>, seed: string, nowMs: number, words: readonly WordEntry[]) {
+  const start = { type: "START" as const, locale, seed, nowMs };
+  return mode === "CLASSIC"
+    ? transitionClassic(createIdleClassicState(locale), start, words)
+    : transitionQuickRush(createIdleQuickRushState(locale), start, words);
+}
+
+export function transition(state: State, command: Exclude<Command, { type: "START" }>, nowMs: number, words: readonly WordEntry[]): State {
   const tick = { type: "TICK" as const, nowMs };
   const current = "rounds" in state ? transitionClassic(state, tick, words) : transitionQuickRush(state, tick, words);
   if (current.phase !== state.phase || command.type === "RESUME") return current;
@@ -69,7 +79,7 @@ function transition(state: State, command: Exclude<Command, { type: "START" }>, 
 }
 
 export class PlayService {
-  constructor(private readonly db: PrismaClient, private readonly clock = Date.now) {}
+  constructor(private readonly db: PrismaClient, private readonly clock = Date.now, private readonly preview: ContentPreview | null = null) {}
 
   async execute(userId: string, input: unknown): Promise<PlayView> {
     const command = playRequest.parse(input);
@@ -79,22 +89,22 @@ export class PlayService {
         // Serialize competing starts for this owner, including simultaneous tabs.
         await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
         const nowMs = this.clock();
+        const contentVersion = resolvePracticePack(new Date(nowMs), this.preview);
         const language = locale === "tr" ? "TR" : "EN";
         const open = await tx.playSession.findFirst({ where: {
-          userId, language, mode, rulesVersion: versions[mode], contentVersion,
+          userId, language, mode, rulesVersion: versions[mode], contentVersion: { in: [...new Set(["fixtures-v1", contentVersion])] },
           completedAt: null, expiresAt: { gt: new Date(nowMs) },
         } });
         if (open) return this.apply(tx, open, { type: "RESUME", id: open.id });
         const seed = randomUUID();
-        const start = { type: "START" as const, locale, seed, nowMs };
-        const state = mode === "CLASSIC"
-          ? transitionClassic(createIdleClassicState(locale), start, words)
-          : transitionQuickRush(createIdleQuickRushState(locale), start, words);
+        const words = await loadPracticePack(contentVersion, locale, new Date(nowMs), this.preview);
+        if (!words.length) throw new PlayConflict();
+        const state = startPlay(command, seed, nowMs, words);
         const row = await tx.playSession.create({ data: {
           userId, language, mode, seed, rulesVersion: versions[mode], contentVersion,
           createdAt: new Date(nowMs), expiresAt: new Date(nowMs + 86_400_000), state: data(state),
         } });
-        return project(row, state, nowMs);
+        return project(row, state, nowMs, words);
       }
       const row = await tx.playSession.findFirst({ where: { id: command.id, userId } });
       if (!row) throw new PlayConflict();
@@ -104,13 +114,15 @@ export class PlayService {
 
   private async apply(tx: Prisma.TransactionClient, row: PlaySession, command: Exclude<Command, { type: "START" }>) {
     const nowMs = this.clock();
-    if (row.mode === "DAILY_CHALLENGE" || row.contentVersion !== contentVersion ||
+    if (row.mode === "DAILY_CHALLENGE" || row.createdAt.getTime() > nowMs ||
         row.rulesVersion !== versions[row.mode] || row.expiresAt.getTime() <= nowMs ||
         (command.type !== "RESUME" && (row.completedAt || command.revision !== row.revision))) throw new PlayConflict();
     const state = row.state as unknown as State;
     if (state.seed !== row.seed || state.clockNowMs > nowMs) throw new PlayConflict();
-    const next = transition(state, command, nowMs);
-    if (command.type === "RESUME" && state.phase === next.phase) return project(row, next, nowMs);
+    const words = await loadPracticePack(row.contentVersion, state.locale, row.createdAt, this.preview);
+    if (!words.length) throw new PlayConflict();
+    const next = transition(state, command, nowMs, words);
+    if (command.type === "RESUME" && state.phase === next.phase) return project(row, next, nowMs, words);
     const complete = next.phase === "completed";
     const write = await tx.playSession.updateMany({
       where: { id: row.id, userId: row.userId, revision: row.revision, completedAt: null },
@@ -120,9 +132,9 @@ export class PlayService {
     if (complete) {
       // Separate key namespace prevents a legacy snapshot from reserving this id.
       const key = "server:" + row.id;
-      if ("rounds" in next) await persistClassic(tx, row.userId, key, next, true);
-      else await persistQuickRush(tx, row.userId, key, next, true);
+      if ("rounds" in next) await persistClassic(tx, row.userId, key, next, true, row.contentVersion);
+      else await persistQuickRush(tx, row.userId, key, next, true, row.contentVersion);
     }
-    return project({ ...row, revision: row.revision + 1 }, next, nowMs);
+    return project({ ...row, revision: row.revision + 1 }, next, nowMs, words);
   }
 }

@@ -6,10 +6,12 @@ export function PlayPage({
   dictionary,
   locale,
   signedIn = false,
+  expanded = false,
 }: {
   dictionary: Dictionary;
   locale: SupportedLocale;
   signedIn?: boolean;
+  expanded?: boolean;
 }) {
-  return <ClassicGame dictionary={dictionary} locale={locale} signedIn={signedIn} publicAccountsEnabled={false} />;
+  return <ClassicGame expanded={expanded} dictionary={dictionary} locale={locale} signedIn={signedIn} publicAccountsEnabled={false} />;
 }
