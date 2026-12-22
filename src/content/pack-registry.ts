@@ -41,12 +41,15 @@ export function policyFor(version: string): PackPolicy | undefined {
 }
 
 export function isPreviewDate(value: string): boolean {
-  return DATE_KEY.test(value) && !Number.isNaN(Date.parse(`${value}T00:00:00.000Z`));
+  const instant = new Date(`${value}T00:00:00.000Z`);
+  return DATE_KEY.test(value) && Number.isFinite(instant.getTime()) && instant.toISOString().slice(0, 10) === value;
 }
 
 function liveActivation(policy: PackPolicy): number | null {
   if (policy.approval !== "approved" || !policy.activationUTC) return null;
-  if (!UTC_MIDNIGHT.test(policy.activationUTC)) throw new Error(`Pack ${policy.version} needs a UTC-midnight activation.`);
+  if (!UTC_MIDNIGHT.test(policy.activationUTC) || !isPreviewDate(policy.activationUTC.slice(0, 10))) {
+    throw new Error(`Pack ${policy.version} needs a UTC-midnight activation.`);
+  }
   return Date.parse(policy.activationUTC);
 }
 
@@ -80,7 +83,8 @@ export function resolvePracticePack(now: Date, preview?: ContentPreview | null):
 export function isPackServable(version: string, date: Date, preview?: ContentPreview | null): boolean {
   const policy = policyFor(version);
   if (!policy) return false;
-  if (preview?.versions.includes(version) && isPreviewDate(preview.from)) return true;
+  if (preview?.versions.includes(version) && isPreviewDate(preview.from) &&
+      date.getTime() >= Date.parse(`${preview.from}T00:00:00.000Z`)) return true;
   const at = liveActivation(policy);
   return at !== null && at <= date.getTime();
 }

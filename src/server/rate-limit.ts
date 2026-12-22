@@ -7,7 +7,10 @@ export class InMemoryRateLimiter implements RateLimiter {
   async consume(key: string, limit: number, windowSeconds: number): Promise<RateLimitDecision> {
     const current = this.now();
     // Bounded memory: sweep expired windows once the map grows (per-session keys are attacker-creatable).
-    if (this.buckets.size >= 2_048) for (const [name, entry] of this.buckets) if (entry.resetsAt <= current) this.buckets.delete(name);
+    if (!this.buckets.has(key) && this.buckets.size >= 2_048) {
+      for (const [name, entry] of this.buckets) if (entry.resetsAt <= current) this.buckets.delete(name);
+      if (this.buckets.size >= 2_048) return { allowed: false, retryAfterSeconds: windowSeconds };
+    }
     const existing = this.buckets.get(key);
     const bucket = !existing || existing.resetsAt <= current ? { count: 0, resetsAt: current + windowSeconds * 1_000 } : existing;
     bucket.count += 1;
@@ -43,7 +46,8 @@ export class DatabaseRateLimiter implements RateLimiter {
 }
 
 export function sensitiveRateLimitKey(operation: string, subject: string): string {
-  const secret = getServerEnvironment().betterAuthSecret ?? "wordx-local-rate-limit-key";
+  const env = getServerEnvironment();
+  const secret = env.betterAuthSecret ?? env.sessionSecret ?? "wordx-local-rate-limit-key";
   return `wordx:${operation}:${createHmac("sha256", secret).update(subject).digest("hex")}`;
 }
 

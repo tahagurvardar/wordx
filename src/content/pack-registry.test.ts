@@ -56,6 +56,8 @@ describe("pack registry", () => {
   });
 
   it("serves unapproved words only through the explicit preview", async () => {
+    expect(await loadPracticePack("practice-v2", "tr", day("2026-05-31"), preview)).toHaveLength(0);
+    expect(isPackServable("daily-v2", day("2026-05-31"), preview)).toBe(false);
     const live = new ContentPackWordRepository(null, () => day("2026-12-22"));
     expect(await live.listActive("en", "daily-v2")).toEqual([]);
     expect(await live.getByIds(["daily-v2-en-101"], "daily-v2")).toEqual([]);
@@ -96,6 +98,7 @@ describe("content preview environment gate", () => {
     expect(readServerEnvironment({ ...local, WORDX_CONTENT_PREVIEW: "" }).contentPreview).toBeNull();
     expect(() => readServerEnvironment({ ...local, WORDX_CONTENT_PREVIEW: "daily-v1" })).toThrow(/preview/);
     expect(() => readServerEnvironment({ ...local, WORDX_CONTENT_PREVIEW_FROM: "tomorrow" })).toThrow(/preview/);
+    expect(() => readServerEnvironment({ ...local, WORDX_CONTENT_PREVIEW_FROM: "2026-02-29" })).toThrow(/preview/);
   });
 
   it.each(["preview", "staging", "production"])("is forbidden in %s", (classification) => {

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { ContentPackWordRepository } from "@/adapters/content-pack-word-repository";
@@ -21,18 +22,25 @@ export const dynamic = "force-dynamic";
 // carrying a server-signed Daily cookie spends its own per-session budget; only cookie-less requests
 // (new guests) share the instance-wide start cap, so flooding without a cookie cannot lock out
 // players who already hold a session. Starting sessions is itself capped by that start budget, and a
-// high instance-wide backstop bounds the total. Buckets are per instance (no shared guest store).
+// high backstop bounds the total. Account deployments reuse their shared PostgreSQL store.
 const guestStartQuota = new InMemoryRateLimiter();
 const guestSessionQuota = new InMemoryRateLimiter();
 const guestBackstop = new InMemoryRateLimiter();
 
 async function guestQuotaDecision(request: NextRequest) {
-  const signed = ["tr", "en"].map((code) => request.cookies.get("wordx_daily_" + code)?.value)
-    .find((token) => token && verifyDailySession(token));
-  if (!signed) return guestStartQuota.consume("guest-daily-start", 120, 60);
+  const env = getServerEnvironment();
+  const shared = env.publicAccountsEnabled && env.databaseUrl ? new DatabaseRateLimiter(getPrisma()) : null;
+  const today = utcDateKey(new Date());
+  const signed = ["tr", "en"].map((code) => {
+    const token = request.cookies.get("wordx_daily_" + code)?.value;
+    const session = token && verifyDailySession(token);
+    return session && session.date === today && session.locale === code ? session.quotaId ?? token : null;
+  }).find(Boolean);
+  if (!signed) return (shared ?? guestStartQuota).consume("guest-daily-start", 120, 60);
   // Per-session first: a request refused here must not spend the backstop shared with other guests.
-  const own = await guestSessionQuota.consume(sensitiveRateLimitKey("daily-guest", signed), 90, 60);
-  return own.allowed ? guestBackstop.consume("guest-daily-all", 3_000, 60) : own;
+  const key = sensitiveRateLimitKey("daily-guest", signed);
+  const own = await (shared ?? guestSessionQuota).consume(key, 90, 60);
+  return own.allowed ? (shared ?? guestBackstop).consume("guest-daily-all", 3_000, 60) : own;
 }
 
 function reply(data: unknown, status = 200) {
@@ -76,7 +84,8 @@ async function handle(request: NextRequest) {
       : session ? await applyDaily(daily, session, command) : null;
     if (!result) return reply({ error: "SESSION_EXPIRED" }, 409);
     const response = reply({ state: result.state, persistence: "guest" });
-    response.cookies.set(name, signDailySession(result.session), {
+    const quotaId = session?.quotaId ?? randomUUID();
+    response.cookies.set(name, signDailySession({ ...result.session, quotaId }), {
       ...sessionCookieAttributes(env),
       maxAge: GAME_CONFIG.daily.cookieMaxAgeSeconds,
     });

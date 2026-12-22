@@ -45,6 +45,7 @@ yarn-error.log*
 /.wordx-postgres/
 /.wordx-autopilot/
 /.serena/
+/.claude/
 
 # tests
 coverage/

@@ -6,6 +6,15 @@ import { logger } from "./operations/logger";
 afterEach(() => vi.restoreAllMocks());
 
 describe("in-memory rate limiter", () => {
+  it("bounds new keys without ejecting active buckets and recovers after expiry", async () => {
+    let now = 0;
+    const limiter = new InMemoryRateLimiter(() => now);
+    for (let n = 0; n < 2048; n++) expect((await limiter.consume(String(n), 2, 60)).allowed).toBe(true);
+    expect((await limiter.consume("extra", 2, 60)).allowed).toBe(false);
+    expect((await limiter.consume("0", 2, 60)).allowed).toBe(true);
+    now = 60_000;
+    expect((await limiter.consume("extra", 2, 60)).allowed).toBe(true);
+  });
   it("is deterministic and resets after the bounded window", async () => {
     let now = 1_000;
     const limiter = new InMemoryRateLimiter(() => now);

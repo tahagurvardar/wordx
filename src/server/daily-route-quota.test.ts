@@ -15,6 +15,7 @@ const malformed = () => new NextRequest("http://127.0.0.1:3100/api/daily", {
 
 beforeEach(() => {
   vi.stubEnv("WORDX_ENVIRONMENT", "test");
+  vi.stubEnv("DATABASE_URL", undefined);
   resetServerEnvironmentForTests();
   storage.$queryRaw.mockReset();
   vi.spyOn(logger, "error").mockImplementation(() => {});
@@ -27,6 +28,14 @@ afterEach(() => {
 });
 
 describe("Daily request quotas", () => {
+  it("uses the shared limiter for guests on account deployments and denies storage failures", async () => {
+    vi.stubEnv("DATABASE_URL", "postgresql://localhost/wordx_test");
+    vi.stubEnv("WORDX_PUBLIC_ACCOUNTS_ENABLED", "true");
+    resetServerEnvironmentForTests();
+    storage.$queryRaw.mockRejectedValueOnce(new Error("synthetic outage"));
+    expect((await POST(malformed())).status).toBe(429);
+    expect(storage.$queryRaw).toHaveBeenCalledOnce();
+  });
   it("denies a signed-in caller when quota storage fails, before parsing the body", async () => {
     session.current = { user: { id: "synthetic-user" } };
     storage.$queryRaw.mockRejectedValueOnce(new Error("synthetic outage"));
@@ -51,12 +60,15 @@ describe("Daily request quotas", () => {
     const { DailyService } = await import("@/server/daily/daily-service");
     const { signDailySession } = await import("@/server/daily/session-signing");
     const started = await new DailyService(new ContentPackWordRepository()).start("en", "practice");
-    const cookie = "wordx_daily_en=" + signDailySession(started.session);
+    const signed = { ...started.session, quotaId: crypto.randomUUID() };
+    const cookie = "wordx_daily_en=" + signDailySession(signed);
     expect((await GET(new NextRequest("http://127.0.0.1:3100/api/daily?locale=en"))).status).toBe(429);
     const held = await GET(new NextRequest("http://127.0.0.1:3100/api/daily?locale=en", { headers: { cookie } }));
     expect(held.status).toBe(200);
     for (let i = 0; i < 89; i++) await GET(new NextRequest("http://127.0.0.1:3100/api/daily?locale=en", { headers: { cookie } }));
     expect((await GET(new NextRequest("http://127.0.0.1:3100/api/daily?locale=en", { headers: { cookie } }))).status).toBe(429);
+    const rotated = "wordx_daily_en=" + signDailySession({ ...signed, currentIncorrectGuesses: 1 });
+    expect((await GET(new NextRequest("http://127.0.0.1:3100/api/daily?locale=en", { headers: { cookie: rotated } }))).status).toBe(429);
   });
 
   it("does not let one signed session spend the shared backstop for everyone else", async () => {
