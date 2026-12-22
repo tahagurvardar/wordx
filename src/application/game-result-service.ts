@@ -77,39 +77,61 @@ export function verifyQuickRushCompletion(input: unknown): { idempotencyKey: str
   return { idempotencyKey: parsed.idempotencyKey, state };
 }
 
+export async function persistClassic(tx: Prisma.TransactionClient, userId: string, idempotencyKey: string, state: ClassicSessionState, verified: boolean, contentVersion = "fixtures-v1") {
+  if (state.phase !== "completed") throw new ResultValidationError("Incomplete game.");
+  const stats = calculateClassicStatistics(state);
+  const completedAt = verified ? new Date(state.clockNowMs) : new Date();
+  const durationMs = state.rounds.reduce((sum, round) => sum + round.responseMs, 0);
+  const result = await tx.classicGameResult.create({ data: {
+    verified, userId, idempotencyKey, language: language(state.locale), seed: state.seed, score: stats.totalScore,
+    startedAt: new Date(completedAt.getTime() - durationMs), completedAt, durationMs,
+    correctCount: stats.correctRounds, timedOutCount: stats.timedOutRounds, failedRiskCount: stats.failedRounds,
+    incorrectCount: state.rounds.reduce((sum, round) => sum + round.incorrectGuesses, 0), revealCount: stats.totalRevealedLetters,
+    freezeUsed: stats.freezeUsed, riskAttemptCount: stats.riskAttempts, riskCorrectCount: stats.riskCorrect, bestCombo: stats.bestCombo,
+    rulesVersion: "classic-r1", contentVersion,
+    rounds: { create: state.rounds.map((round) => ({
+      position: round.roundNumber, wordId: round.wordId, outcome: round.outcome, responseMs: round.responseMs,
+      remainingSeconds: round.remainingSeconds, incorrectGuesses: round.incorrectGuesses, revealedIndices: [...round.revealedIndices],
+      freezeUsed: round.freezeUsed, riskActivated: round.riskActivated, riskCorrect: round.riskCorrect, comboAfter: round.comboAfter,
+      baseScore: round.score.base, revealPenalty: round.score.revealPenalty, incorrectPenalty: round.score.incorrectGuessPenalty,
+      timeBonus: round.score.timeBonus, comboBonus: round.score.comboBonus, riskMultiplierBps: Math.round(round.score.riskMultiplier * 10_000), score: round.score.total,
+    })) },
+    }});
+  if (verified) await processProgressionTx(tx, userId, "CLASSIC", result.id);
+  return result;
+}
+
+export async function persistQuickRush(tx: Prisma.TransactionClient, userId: string, idempotencyKey: string, state: QuickRushState, verified: boolean, contentVersion = "fixtures-v1") {
+  if (state.phase !== "completed") throw new ResultValidationError("Incomplete game.");
+  const stats = calculateQuickRushStatistics(state);
+  let streak = 0;
+  let bestStreak = 0;
+  for (const result of state.results) { streak = result.outcome === "correct" ? streak + 1 : 0; bestStreak = Math.max(bestStreak, streak); }
+  const result = await tx.quickRushGameResult.create({ data: {
+    verified, userId, idempotencyKey, language: language(state.locale), seed: state.seed, score: stats.totalScore,
+    completionReason: state.completionReason!, startedAt: new Date(state.startedAtMs), completedAt: new Date(state.completedAtMs!),
+    durationMs: stats.durationMs, correctCount: stats.correctAnswers, skippedCount: stats.skippedWords,
+    timedOutCount: state.results.filter((result) => result.outcome === "timed_out").length,
+    incorrectCount: stats.incorrectAttempts, fastestCorrectMs: stats.fastestCorrectMs, averageCorrectMs: stats.correctAnswers ? stats.averageCorrectMs : null,
+    bestStreak, rulesVersion: "quick-rush-r1", contentVersion,
+    words: { create: state.results.map((result) => ({ position: result.sequence, wordId: result.wordId, outcome: result.outcome,
+      responseMs: result.responseMs, incorrectAttempts: result.incorrectAttempts, penaltySeconds: result.penaltySeconds,
+      baseScore: result.score.base, speedBonus: result.score.speedBonus, score: result.score.total })) },
+    }});
+  if (verified) await processProgressionTx(tx, userId, "QUICK_RUSH", result.id);
+  return result;
+}
+
 export class GameResultService {
   constructor(private readonly prisma: PrismaClient) {}
 
   async saveClassic(userId: string, input: unknown) {
     const { idempotencyKey, state } = verifyClassicCompletion(input);
-    const stats = calculateClassicStatistics(state);
-    const completedAt = new Date();
-    const durationMs = state.rounds.reduce((sum, round) => sum + round.responseMs, 0);
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const result = await tx.classicGameResult.create({ data: {
-        userId, idempotencyKey, language: language(state.locale), seed: state.seed, score: stats.totalScore,
-        startedAt: new Date(completedAt.getTime() - durationMs), completedAt, durationMs,
-        correctCount: stats.correctRounds, timedOutCount: stats.timedOutRounds, failedRiskCount: stats.failedRounds,
-        incorrectCount: state.rounds.reduce((sum, round) => sum + round.incorrectGuesses, 0), revealCount: stats.totalRevealedLetters,
-        freezeUsed: stats.freezeUsed, riskAttemptCount: stats.riskAttempts, riskCorrectCount: stats.riskCorrect, bestCombo: stats.bestCombo,
-        rulesVersion: "classic-r1", contentVersion: "fixtures-v1",
-        rounds: { create: state.rounds.map((round) => ({
-          position: round.roundNumber, wordId: round.wordId, outcome: round.outcome, responseMs: round.responseMs,
-          remainingSeconds: round.remainingSeconds, incorrectGuesses: round.incorrectGuesses, revealedIndices: [...round.revealedIndices],
-          freezeUsed: round.freezeUsed, riskActivated: round.riskActivated, riskCorrect: round.riskCorrect, comboAfter: round.comboAfter,
-          baseScore: round.score.base, revealPenalty: round.score.revealPenalty, incorrectPenalty: round.score.incorrectGuessPenalty,
-          timeBonus: round.score.timeBonus, comboBonus: round.score.comboBonus, riskMultiplierBps: Math.round(round.score.riskMultiplier * 10_000), score: round.score.total,
-        })) },
-        }});
-        await processProgressionTx(tx, userId, "CLASSIC", result.id);
-        return result;
-      });
+      return await this.prisma.$transaction((tx) => persistClassic(tx, userId, idempotencyKey, state, false));
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-        const result = await this.prisma.classicGameResult.findUniqueOrThrow({ where: { userId_idempotencyKey: { userId, idempotencyKey } } });
-        await this.prisma.$transaction((tx) => processProgressionTx(tx, userId, "CLASSIC", result.id));
-        return result;
+        return this.prisma.classicGameResult.findFirstOrThrow({ where: { userId, idempotencyKey, verified: false } });
       }
       throw error;
     }
@@ -117,31 +139,11 @@ export class GameResultService {
 
   async saveQuickRush(userId: string, input: unknown) {
     const { idempotencyKey, state } = verifyQuickRushCompletion(input);
-    const stats = calculateQuickRushStatistics(state);
-    let streak = 0;
-    let bestStreak = 0;
-    for (const result of state.results) { streak = result.outcome === "correct" ? streak + 1 : 0; bestStreak = Math.max(bestStreak, streak); }
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const result = await tx.quickRushGameResult.create({ data: {
-        userId, idempotencyKey, language: language(state.locale), seed: state.seed, score: stats.totalScore,
-        completionReason: state.completionReason!, startedAt: new Date(state.startedAtMs), completedAt: new Date(state.completedAtMs!),
-        durationMs: stats.durationMs, correctCount: stats.correctAnswers, skippedCount: stats.skippedWords,
-        timedOutCount: state.results.filter((result) => result.outcome === "timed_out").length,
-        incorrectCount: stats.incorrectAttempts, fastestCorrectMs: stats.fastestCorrectMs, averageCorrectMs: stats.correctAnswers ? stats.averageCorrectMs : null,
-        bestStreak, rulesVersion: "quick-rush-r1", contentVersion: "fixtures-v1",
-        words: { create: state.results.map((result) => ({ position: result.sequence, wordId: result.wordId, outcome: result.outcome,
-          responseMs: result.responseMs, incorrectAttempts: result.incorrectAttempts, penaltySeconds: result.penaltySeconds,
-          baseScore: result.score.base, speedBonus: result.score.speedBonus, score: result.score.total })) },
-        }});
-        await processProgressionTx(tx, userId, "QUICK_RUSH", result.id);
-        return result;
-      });
+      return await this.prisma.$transaction((tx) => persistQuickRush(tx, userId, idempotencyKey, state, false));
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
-        const result = await this.prisma.quickRushGameResult.findUniqueOrThrow({ where: { userId_idempotencyKey: { userId, idempotencyKey } } });
-        await this.prisma.$transaction((tx) => processProgressionTx(tx, userId, "QUICK_RUSH", result.id));
-        return result;
+        return this.prisma.quickRushGameResult.findFirstOrThrow({ where: { userId, idempotencyKey, verified: false } });
       }
       throw error;
     }

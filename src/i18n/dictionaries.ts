@@ -12,6 +12,8 @@ export interface Dictionary {
     createAccount: string;
     account: string;
     signOut: string;
+    signingOut: string;
+    signOutError: string;
   };
   landing: {
     eyebrow: string;
@@ -181,6 +183,8 @@ export interface Dictionary {
     signInIntro: string;
     signUpTitle: string;
     signUpIntro: string;
+    checkEmail: string;
+    signUpVerificationHelp: string;
     email: string;
     password: string;
     confirmPassword: string;
@@ -369,10 +373,12 @@ const en: Dictionary = {
     createAccount: "Create account",
     account: "Account",
     signOut: "Sign out",
+    signingOut: "Signing out…",
+    signOutError: "Could not sign out. Try again.",
   },
   landing: {
     eyebrow: "An original bilingual word puzzle",
-    title: "Every clue has a word waiting.",
+    title: "Read the clue. Find the word.",
     tagline: "Think Fast. Find the Word.",
     intro:
       "Read the clue, weigh the risk, and find the answer before time runs out. Play in English or Turkish.",
@@ -445,7 +451,7 @@ const en: Dictionary = {
     risk: "Risk Answer",
     riskMode: "Risk mode active",
     riskConfirmTitle: "Activate Risk Answer?",
-    riskConfirmBody: "A correct answer earns multiplied score. A wrong answer immediately ends the round. Revealed letters can no longer be requested.",
+    riskConfirmBody: "A correct answer earns 1.5× points. A wrong answer immediately ends the round. Revealed letters can no longer be requested.",
     riskConfirmAction: "Activate Risk Answer",
     cancel: "Cancel",
     invalidEmpty: "Enter an answer before submitting.",
@@ -554,6 +560,8 @@ const en: Dictionary = {
   account: {
     signInTitle: "Welcome back", signInIntro: "Sign in to keep completed games and Daily progress across devices.",
     signUpTitle: "Create your account", signUpIntro: "Accounts are optional. Guest play remains available without registration.",
+    checkEmail: "Check your email",
+    signUpVerificationHelp: "Open the verification link in your email, then sign in. If you already verified this address, you can sign in now.",
     email: "Email", password: "Password", confirmPassword: "Confirm password", signIn: "Sign in", createAccount: "Create account",
     accountCreated: "Account created.", invalidCredentials: "Email or password is incorrect.", validationError: "Check the highlighted fields.",
     passwordMismatch: "Passwords do not match.", passwordPolicy: "Use 12–128 characters with uppercase, lowercase, and a number.",
@@ -611,12 +619,12 @@ const en: Dictionary = {
       "Word length and difficulty set the base. Reveals and wrong guesses reduce it; time and combos may add capped bonuses. A correct Risk Answer multiplies the bounded subtotal.",
     accessTitle: "Keyboard and accessibility",
     accessBody:
-      "All actions will be keyboard reachable with visible focus. Timer and score changes will use screen-reader status regions, and reduced-motion preferences are respected.",
+      "Every action is keyboard reachable with a visible focus ring. Timer milestones and score changes are announced through screen-reader status regions, warnings use icons and text as well as color, and reduced-motion preferences are respected.",
   },
   footer: {
     disclaimer:
       "WordX is an original word game and is not affiliated with any television programme or commercial word-game brand.",
-    phase: "v1.0.0",
+    phase: "v2.0 · Lexical Arena",
   },
 };
 
@@ -632,10 +640,12 @@ const tr: Dictionary = {
     createAccount: "Hesap oluştur",
     account: "Hesap",
     signOut: "Çıkış yap",
+    signingOut: "Çıkış yapılıyor…",
+    signOutError: "Çıkış yapılamadı. Tekrar dene.",
   },
   landing: {
     eyebrow: "Özgün ve iki dilli bir kelime bulmacası",
-    title: "Her ipucunda bulunmayı bekleyen bir kelime var.",
+    title: "İpucunu oku. Kelimeyi bul.",
     tagline: "Hızlı düşün, kelimeyi bul.",
     intro:
       "İpucunu oku, riski tart ve süre dolmadan yanıtı bul. Türkçe veya İngilizce oyna.",
@@ -708,7 +718,7 @@ const tr: Dictionary = {
     risk: "Riskli Yanıt",
     riskMode: "Risk modu etkin",
     riskConfirmTitle: "Riskli Yanıt etkinleştirilsin mi?",
-    riskConfirmBody: "Doğru yanıt katlı puan kazandırır. Yanlış yanıt turu hemen bitirir. Artık yeni harf açılamaz.",
+    riskConfirmBody: "Doğru yanıt 1,5 kat puan kazandırır. Yanlış yanıt turu hemen bitirir. Artık yeni harf açılamaz.",
     riskConfirmAction: "Riskli Yanıtı etkinleştir",
     cancel: "Vazgeç",
     invalidEmpty: "Göndermeden önce bir yanıt yaz.",
@@ -817,6 +827,8 @@ const tr: Dictionary = {
   account: {
     signInTitle: "Tekrar hoş geldin", signInIntro: "Tamamlanan oyunları ve Günlük ilerlemeyi cihazlar arasında saklamak için giriş yap.",
     signUpTitle: "Hesabını oluştur", signUpIntro: "Hesap isteğe bağlıdır. Kayıt olmadan misafir olarak oynamaya devam edebilirsin.",
+    checkEmail: "E-postanı kontrol et",
+    signUpVerificationHelp: "E-postandaki doğrulama bağlantısını aç, ardından giriş yap. Bu adresi daha önce doğruladıysan şimdi giriş yapabilirsin.",
     email: "E-posta", password: "Parola", confirmPassword: "Parolayı doğrula", signIn: "Giriş yap", createAccount: "Hesap oluştur",
     accountCreated: "Hesap oluşturuldu.", invalidCredentials: "E-posta veya parola yanlış.", validationError: "İşaretli alanları kontrol et.",
     passwordMismatch: "Parolalar eşleşmiyor.", passwordPolicy: "Büyük harf, küçük harf ve sayı içeren 12–128 karakter kullan.",
@@ -874,12 +886,12 @@ const tr: Dictionary = {
       "Kelime uzunluğu ve zorluk tabanı belirler. Açılan harfler ve yanlışlar puanı azaltır; süre ve seri sınırlı bonus ekler. Doğru Riskli Yanıt, sınırlı ara toplamı çarpar.",
     accessTitle: "Klavye ve erişilebilirlik",
     accessBody:
-      "Tüm eylemlere klavyeyle ve görünür odakla erişilebilecek. Süre ve puan değişimleri ekran okuyucu durum alanlarında duyurulacak; azaltılmış hareket tercihi korunacak.",
+      "Tüm eylemlere klavyeyle ve görünür odak halkasıyla erişilir. Süre eşikleri ve puan değişimleri ekran okuyucu durum alanlarında duyurulur; uyarılar renkle birlikte simge ve metinle de gösterilir ve azaltılmış hareket tercihi korunur.",
   },
   footer: {
     disclaimer:
       "WordX özgün bir kelime oyunudur; herhangi bir televizyon programı veya ticari kelime oyunu markasıyla bağlantılı değildir.",
-    phase: "v1.0.0",
+    phase: "v2.0 · Lexical Arena",
   },
 };
 

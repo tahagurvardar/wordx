@@ -53,7 +53,11 @@ test("health endpoints stay minimal and guest gameplay remains reachable", async
   expect(await (await page.request.get("/api/health/live")).json()).toEqual({ status: "live" });
   expect((await page.request.get("/api/health/ready")).status()).toBe(200);
   const landing = await page.request.get("/en");
-  expect(landing.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
+  const csp = landing.headers()["content-security-policy"];
+  expect(csp).toContain("frame-ancestors 'none'");
+  expect(csp).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
+  expect(csp.match(/script-src[^;]*/)?.[0]).not.toContain("unsafe-inline");
+  expect(await landing.text()).toContain(csp.match(/'nonce-([^']+)'/)![1]);
   expect(landing.headers()["referrer-policy"]).toBe("no-referrer");
   expect(landing.headers()["x-content-type-options"]).toBe("nosniff");
   expect(await landing.text()).not.toContain("wordx-test-auth-secret-at-least-thirty-two-characters");

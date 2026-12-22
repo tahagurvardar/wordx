@@ -21,9 +21,9 @@ export class PrivacyService {
       account: { id: user.id, name: user.name, email: user.email, emailVerified: user.emailVerified, role: user.role, createdAt: user.createdAt.toISOString(), updatedAt: user.updatedAt.toISOString() },
       preferences: { preferredLocale: user.preferredLocale },
       statistics: {
-        classicCompleted: classic.length, quickRushCompleted: quickRush.length,
-        officialDailyCompleted: serverDaily.length, importedDailyRecords: daily.length - serverDaily.length,
-        totalXp: progression.reduce((sum, entry) => sum + entry.xpAmount, 0), achievementsUnlocked: achievements.length,
+        classicCompleted: classic.filter(item => item.verified).length, quickRushCompleted: quickRush.filter(item => item.verified).length,
+        officialDailyCompleted: serverDaily.filter(item => item.verified).length, importedDailyRecords: daily.length - serverDaily.length,
+        totalXp: progression.filter(item => item.verified).reduce((sum, entry) => sum + entry.xpAmount, 0), achievementsUnlocked: achievements.filter(item => item.verified).length,
       },
       classicResults: classic,
       quickRushResults: quickRush,

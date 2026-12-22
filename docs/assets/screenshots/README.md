@@ -1,32 +1,26 @@
-# Portfolio screenshots
+# Portfolio screenshots (v2 · Lexical Arena)
 
-These four PNGs show actual guest pages from a local production build, without
-accounts or a database:
+Every PNG here is an unedited capture of the real guest interface from a local production build, with accounts disabled and no database:
 
-| File                     | State                                                  |
-| ------------------------ | ------------------------------------------------------ |
-| `landing-en.png`         | English landing page                                   |
-| `classic-en.png`         | Classic gameplay, `portfolio-v1` seed, revealed letter |
-| `quick-rush-en.png`      | Quick Rush gameplay, `portfolio-v1` seed               |
-| `daily-challenge-en.png` | Official Daily Challenge for the server's UTC date     |
+| File | State |
+| --- | --- |
+| `hub-en-desktop.png` / `hub-tr-desktop.png` | Hub on an empty guest device, with live Daily status and UTC-derived reset |
+| `classic-en-desktop.png` | Classic round 3 after one Reveal (`portfolio-v2` seed) |
+| `quick-rush-en-desktop.png` | Quick Rush after three correct answers |
+| `daily-en-desktop.png` | Official Daily for the server's UTC date, round 1 |
+| `classic-result-en-desktop.png` | Completed Classic (full page) |
+| `daily-result-tr-desktop.png` | Completed official Daily in Turkish |
+| `classic-tr-mobile.png` / `hub-tr-mobile.png` | Phone (390×844 @2x) in Turkish |
+| `hub-en-light.png` | Hub in the Paper light theme |
 
-All images use a 1440×900 viewport. The gameplay clock is paused after loading
-for stable screenshots; game rules, DOM, and API responses are not replaced.
-The Daily Challenge uses actual date-based content, so its puzzle changes across
-UTC dates. No synthetic account is presented as a real user.
+`../cover.png` is a composed cover. It frames `hub-en-desktop.png` and `classic-tr-mobile.png` next to a title and is not an app screen.
+
+## How the states were reached
+
+Gameplay is typed through the UI with correct answers from the seeded selection. For guest Classic and Quick Rush, a fake browser clock advances a few seconds between answers so that timing statistics are plausible. Daily runs in real time because its deadlines are server-clocked, and the capture never advances them. Scoring, timers, API responses and the DOM are the product's own. First-game tips are dismissed, and the theme is set through the normal preference key.
 
 ## Reproduce
 
-Use the supported Node 22 runtime, npm, and installed Chrome. Run `npm ci`, then
-build with `WORDX_ENVIRONMENT=local` and `WORDX_PUBLIC_ACCOUNTS_ENABLED=false` using
-`npm run build`. Run `node scripts/capture-portfolio.mjs`.
+Use Node 22 and `npm ci`. Build with `WORDX_ENVIRONMENT=local` and `WORDX_PUBLIC_ACCOUNTS_ENABLED=false` (`npm run build`), then run `npx tsx scripts/capture-portfolio.ts`. The tool starts its own loopback server on port 3142, refuses an occupied port, and fails on console errors, horizontal overflow or any email/path-like text. It writes `capture-manifest.json` with the commit, viewport, scale, theme, seed, state and SHA-256 for each image.
 
-The tool uses the installed Playwright package, or an external package supplied
-through `PORTFOLIO_PLAYWRIGHT_MODULE`. It starts its own loopback production
-server on port 3142, refuses an occupied port, and closes the server and browser
-after capture. It checks console errors, overflow, and visible privacy markers.
-
-`capture-manifest.json` records provenance, dimensions, and SHA-256 hashes.
-No trace, video, browser profile, or account data belongs in this directory.
-Account/history/achievement captures are omitted because accounts are disabled
-on the current public staging deployment.
+Daily captures use the real UTC date, so their puzzle changes between captures. No account, email, private history or synthetic user appears in any image.

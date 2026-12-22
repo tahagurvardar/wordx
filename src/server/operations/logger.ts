@@ -3,7 +3,7 @@ import type { OperationalErrorCategory } from "./errors";
 export type LogLevel = "debug" | "info" | "warn" | "error";
 export type LogValue = unknown;
 
-const SENSITIVE_KEY = /(?:password|passcode|secret|token|cookie|authorization|database.?url|api.?key|payload|answer|guess|email.?body)/i;
+const SENSITIVE_KEY = /(?:password|passcode|secret|token|cookie|authorization|database.?url|api.?key|payload|answer|guess|email|recipient|action.?url)/i;
 
 export function redact(value: LogValue, seen = new WeakSet<object>()): LogValue {
   if (Array.isArray(value)) return value.map((item) => redact(item, seen));

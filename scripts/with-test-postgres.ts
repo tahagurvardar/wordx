@@ -1,9 +1,11 @@
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { Client } from "pg";
+import { startWindowsPostgres } from "./windows-postgres";
 import { commandForSpawn } from "./command";
 
 const rawArgs = process.argv.slice(2);
@@ -69,7 +71,7 @@ async function main() {
   const cleanup = async () => {
     if (cleaning) return;
     cleaning = true;
-    if (started) await run(binary.pg_ctl, ["stop", "-D", databaseDir, "-m", "fast", "-w"], environment, false);
+    if (started) await required(binary.pg_ctl, ["stop", "-D", databaseDir, "-m", "fast", "-w"], environment, false);
     await rm(databaseDir, { recursive: true, force: true });
     await rm(passwordFile, { force: true });
     await rm(logFile, { force: true });
@@ -78,9 +80,20 @@ async function main() {
   process.once("SIGINT", stopForSignal);
   process.once("SIGTERM", stopForSignal);
   await mkdir(isolatedRoot, { recursive: true });
+  // A hard-killed previous run (Playwright stops its web server tree on Windows) leaves
+  // its pg_ctl-started server detached. Stop and remove only our own stale clusters.
+  for (const entry of await readdir(isolatedRoot, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !entry.name.startsWith("cluster-")) continue;
+    const stale = path.join(isolatedRoot, entry.name);
+    if (existsSync(path.join(stale, "postmaster.pid"))) await run(binary.pg_ctl, ["stop", "-D", stale, "-m", "fast", "-w"], environment, false);
+    await rm(stale, { recursive: true, force: true });
+    await rm(path.join(isolatedRoot, entry.name.replace(/^cluster-/, "password-") + ".txt"), { force: true });
+  }
   await writeFile(passwordFile, `${password}\n`, { encoding: "utf8", mode: 0o600 });
   process.stdout.write(`[isolated-postgres] running: ${args.join(" ")}\n`);
   try {
+    // initdb cannot traverse a restricted Windows profile to create its parents.
+    await mkdir(databaseDir, { mode: 0o700 });
     await required(binary.initdb, [
       `--pgdata=${databaseDir}`,
       "--auth=scram-sha-256",
@@ -90,7 +103,8 @@ async function main() {
       "--locale=C",
       "--encoding=UTF8",
     ], environment, false);
-    await required(binary.pg_ctl, ["start", "-D", databaseDir, "-l", logFile, "-o", `-p ${port}`, "-w"], environment, false);
+    if (process.platform === "win32") await startWindowsPostgres(binary.pg_ctl, databaseDir, port);
+    else await required(binary.pg_ctl, ["start", "-D", databaseDir, "-l", logFile, "-o", `-p ${port} -h 127.0.0.1`, "-w"], environment, false);
     started = true;
     const admin = new Client({ host: "127.0.0.1", port, user, password, database: "postgres" });
     await admin.connect();

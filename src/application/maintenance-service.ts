@@ -6,27 +6,47 @@ export interface MaintenanceOptions { dryRun: boolean; batchSize: number; now?: 
 export class MaintenanceService {
   constructor(private readonly prisma: PrismaClient) {}
   async cleanup(options: MaintenanceOptions) {
-    const batchSize = Math.max(1, Math.min(options.batchSize, 500));
+    const { batchSize, dryRun } = options;
+    if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 500 || typeof dryRun !== "boolean") {
+      throw new RangeError("Invalid maintenance options");
+    }
     const now = options.now ?? new Date();
     const authCutoff = new Date(now.getTime() - RETENTION.expiredAuthRecordsGraceDays * 86_400_000);
     const emailCutoff = new Date(now.getTime() - RETENTION.emailDeliveryEventsDays * 86_400_000);
     const rateLimitCutoff = BigInt(now.getTime() - RETENTION.rateLimitRowsHours * 3_600_000);
-    const [sessions, verifications, emailEvents, rateLimits] = await Promise.all([
-      this.prisma.session.findMany({ where: { expiresAt: { lt: authCutoff } }, orderBy: { id: "asc" }, take: batchSize, select: { id: true } }),
-      this.prisma.verification.findMany({ where: { expiresAt: { lt: authCutoff } }, orderBy: { id: "asc" }, take: batchSize, select: { id: true } }),
-      this.prisma.emailDeliveryEvent.findMany({ where: { receivedAt: { lt: emailCutoff } }, orderBy: { id: "asc" }, take: batchSize, select: { id: true } }),
-      this.prisma.rateLimit.findMany({ where: { lastRequest: { lt: rateLimitCutoff } }, orderBy: { id: "asc" }, take: batchSize, select: { id: true } }),
+    const expired = { expiresAt: { lt: authCutoff } };
+    const oldEvent = { receivedAt: { lt: emailCutoff } };
+    const inactive = { lastRequest: { lt: rateLimitCutoff } };
+    // A quota bucket is only needed until its fixed window closes.
+    const closedQuota = { windowEndsAt: { lt: BigInt(now.getTime()) } };
+    const page = { orderBy: { id: "asc" }, take: batchSize + 1, select: { id: true } } as const;
+    const [sessions, verifications, emailEvents, rateLimits, quotaBuckets] = await Promise.all([
+      this.prisma.session.findMany({ ...page, where: expired }),
+      this.prisma.verification.findMany({ ...page, where: expired }),
+      this.prisma.emailDeliveryEvent.findMany({ ...page, where: oldEvent }),
+      this.prisma.rateLimit.findMany({ ...page, where: inactive }),
+      this.prisma.quotaBucket.findMany({ orderBy: { key: "asc" }, take: batchSize + 1, select: { key: true }, where: closedQuota }),
     ]);
-    if (!options.dryRun) await this.prisma.$transaction([
-      this.prisma.session.deleteMany({ where: { id: { in: sessions.map(({ id }) => id) } } }),
-      this.prisma.verification.deleteMany({ where: { id: { in: verifications.map(({ id }) => id) } } }),
-      this.prisma.emailDeliveryEvent.deleteMany({ where: { id: { in: emailEvents.map(({ id }) => id) } } }),
-      this.prisma.rateLimit.deleteMany({ where: { id: { in: rateLimits.map(({ id }) => id) } } }),
+    const batches = [sessions, verifications, emailEvents, rateLimits, quotaBuckets];
+    const hasMore = batches.some(rows => rows.length > batchSize);
+    for (const rows of batches) if (rows.length > batchSize) rows.pop();
+
+    // A session or bucket can be refreshed between selection and the transaction.
+    const ids = (rows: { id: string }[]) => ({ in: rows.map(row => row.id) });
+    if (!dryRun) await this.prisma.$transaction([
+      this.prisma.session.deleteMany({ where: { ...expired, id: ids(sessions) } }),
+      this.prisma.verification.deleteMany({ where: { ...expired, id: ids(verifications) } }),
+      this.prisma.emailDeliveryEvent.deleteMany({ where: { ...oldEvent, id: ids(emailEvents) } }),
+      this.prisma.rateLimit.deleteMany({ where: { ...inactive, id: ids(rateLimits) } }),
+      this.prisma.quotaBucket.deleteMany({ where: { ...closedQuota, key: { in: quotaBuckets.map(row => row.key) } } }),
     ]);
     return {
-      dryRun: options.dryRun,
-      eligible: { sessions: sessions.length, verifications: verifications.length, emailDeliveryEvents: emailEvents.length, rateLimits: rateLimits.length },
-      hasMore: [sessions, verifications, emailEvents, rateLimits].some((items) => items.length === batchSize),
+      dryRun,
+      eligible: {
+        sessions: sessions.length, verifications: verifications.length, emailDeliveryEvents: emailEvents.length,
+        rateLimits: rateLimits.length, quotaBuckets: quotaBuckets.length,
+      },
+      hasMore,
     };
   }
 }

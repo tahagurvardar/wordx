@@ -17,7 +17,7 @@ test("guest-only navigation and direct account pages are safe in English and Tur
   for (const locale of ["en", "tr"] as const) {
     await page.setViewportSize({ width: 320, height: 740 });
     await page.goto(`/${locale}`);
-    await expect(page.getByRole("link", { name: locale === "en" ? "Play" : "Oyna" })).toBeVisible();
+    await expect(page.getByRole("navigation").getByRole("link", { name: locale === "en" ? "Play" : "Oyna", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: locale === "en" ? "Sign in" : "Giriş yap" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: locale === "en" ? "Create account" : "Hesap oluştur" })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);

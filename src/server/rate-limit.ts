@@ -6,6 +6,11 @@ export class InMemoryRateLimiter implements RateLimiter {
   constructor(private readonly now: () => number = Date.now) {}
   async consume(key: string, limit: number, windowSeconds: number): Promise<RateLimitDecision> {
     const current = this.now();
+    // Bounded memory: sweep expired windows once the map grows (per-session keys are attacker-creatable).
+    if (!this.buckets.has(key) && this.buckets.size >= 2_048) {
+      for (const [name, entry] of this.buckets) if (entry.resetsAt <= current) this.buckets.delete(name);
+      if (this.buckets.size >= 2_048) return { allowed: false, retryAfterSeconds: windowSeconds };
+    }
     const existing = this.buckets.get(key);
     const bucket = !existing || existing.resetsAt <= current ? { count: 0, resetsAt: current + windowSeconds * 1_000 } : existing;
     bucket.count += 1;
@@ -14,31 +19,35 @@ export class InMemoryRateLimiter implements RateLimiter {
   }
 }
 
+// One statement per decision: concurrent callers serialize on the row lock taken by
+// ON CONFLICT, so exactly `limit` requests are admitted per fixed window. Storage
+// errors deny the request (fail closed) and are logged without the key.
 export class DatabaseRateLimiter implements RateLimiter {
   constructor(private readonly prisma: PrismaClient, private readonly now: () => number = Date.now) {}
   async consume(key: string, limit: number, windowSeconds: number): Promise<RateLimitDecision> {
-    const now = this.now();
-    const windowMilliseconds = windowSeconds * 1_000;
+    const now = BigInt(this.now());
+    const windowEndsAt = now + BigInt(windowSeconds * 1_000);
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        const existing = await tx.rateLimit.findUnique({ where: { key } });
-        if (!existing || now - Number(existing.lastRequest) >= windowMilliseconds) {
-          await tx.rateLimit.upsert({ where: { key }, create: { key, count: 1, lastRequest: BigInt(now) }, update: { count: 1, lastRequest: BigInt(now) } });
-          return { allowed: true, retryAfterSeconds: windowSeconds };
-        }
-        const retryAfterSeconds = Math.max(1, Math.ceil((Number(existing.lastRequest) + windowMilliseconds - now) / 1_000));
-        if (existing.count >= limit) return { allowed: false, retryAfterSeconds };
-        await tx.rateLimit.update({ where: { key }, data: { count: { increment: 1 } } });
-        return { allowed: true, retryAfterSeconds };
-      }, { isolationLevel: "Serializable" });
+      const [bucket] = await this.prisma.$queryRaw<{ count: number; windowEndsAt: bigint }[]>`
+        INSERT INTO "QuotaBucket" ("key", "count", "windowEndsAt") VALUES (${key}, 1, ${windowEndsAt})
+        ON CONFLICT ("key") DO UPDATE SET
+          "count" = CASE WHEN "QuotaBucket"."windowEndsAt" <= ${now} THEN 1
+                         ELSE LEAST("QuotaBucket"."count" + 1, ${limit + 1}) END,
+          "windowEndsAt" = CASE WHEN "QuotaBucket"."windowEndsAt" <= ${now} THEN ${windowEndsAt}
+                                ELSE "QuotaBucket"."windowEndsAt" END
+        RETURNING "count", "windowEndsAt"`;
+      const retryAfterSeconds = Math.max(1, Math.ceil(Number(bucket.windowEndsAt - now) / 1_000));
+      return { allowed: bucket.count <= limit, retryAfterSeconds };
     } catch {
+      logger.error({ event: "quota_unavailable", errorCategory: "DATABASE_UNAVAILABLE", retryable: true });
       return { allowed: false, retryAfterSeconds: windowSeconds };
     }
   }
 }
 
 export function sensitiveRateLimitKey(operation: string, subject: string): string {
-  const secret = getServerEnvironment().betterAuthSecret ?? "wordx-local-rate-limit-key";
+  const env = getServerEnvironment();
+  const secret = env.betterAuthSecret ?? env.sessionSecret ?? "wordx-local-rate-limit-key";
   return `wordx:${operation}:${createHmac("sha256", secret).update(subject).digest("hex")}`;
 }
 
@@ -48,3 +57,4 @@ export const testRateLimiter = new InMemoryRateLimiter();
 import { createHmac } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import { getServerEnvironment } from "./env";
+import { logger } from "./operations/logger";

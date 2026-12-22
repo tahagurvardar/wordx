@@ -6,6 +6,7 @@ import process from "node:process";
 import { performance } from "node:perf_hooks";
 import { Client } from "pg";
 import { assertDrillDatabaseName, assertDrillPath, assertSafeDrillTarget } from "../src/server/restore-drill-safety";
+import { startWindowsPostgres } from "./windows-postgres";
 import { commandForSpawn } from "./command";
 
 interface CommandResult {
@@ -73,6 +74,7 @@ async function startLocalServer(runRoot: string): Promise<LocalServer> {
   const user = "wordx_drill";
   const password = "wordx_synthetic_restore_drill_only";
   await writeFile(passwordFile, `${password}\n`, { encoding: "utf8", mode: 0o600 });
+  await mkdir(cluster, { mode: 0o700 });
   await required(initdb, [
     `--pgdata=${cluster}`,
     "--auth=scram-sha-256",
@@ -82,7 +84,8 @@ async function startLocalServer(runRoot: string): Promise<LocalServer> {
     "--locale=C",
     "--encoding=UTF8",
   ], { ...process.env, LC_MESSAGES: "C" }, false);
-  await required(pgCtl, ["start", "-D", cluster, "-l", logFile, "-o", `-p ${port} -h 127.0.0.1`, "-w"], { ...process.env, LC_MESSAGES: "C" }, false);
+  if (process.platform === "win32") await startWindowsPostgres(pgCtl, cluster, port);
+  else await required(pgCtl, ["start", "-D", cluster, "-l", logFile, "-o", `-p ${port} -h 127.0.0.1`, "-w"], { ...process.env, LC_MESSAGES: "C" }, false);
   const baseUrl = new URL(`postgresql://${user}:${password}@127.0.0.1:${port}/postgres`);
   return {
     baseUrl,

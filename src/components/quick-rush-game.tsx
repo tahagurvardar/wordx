@@ -24,7 +24,11 @@ import {
   type QuickRushWordResult,
 } from "@/domain/quick-rush";
 import type { SupportedLocale } from "@/domain/types";
+import { formatCopy, getArenaCopy } from "@/i18n/arena";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { Countdown, FirstGameTip, GameHud, LetterTiles, ResultHero, RoundReview, StatGrid } from "./ui/game";
+import { Icon } from "./ui/icons";
+import { usePracticeResult } from "./ui/practice";
 
 const STORAGE_PREFIX = "wordx:quick-rush:v1";
 const subscribeToSessionStorage = () => () => undefined;
@@ -99,12 +103,14 @@ export function QuickRushGame({
   dictionary,
   locale,
   publicAccountsEnabled = true,
+  autoStart = false,
   onReturn,
   onPlayClassic,
 }: {
   dictionary: Dictionary;
   locale: SupportedLocale;
   publicAccountsEnabled?: boolean;
+  autoStart?: boolean;
   onReturn: () => void;
   onPlayClassic: () => void;
 }) {
@@ -227,6 +233,15 @@ export function QuickRushGame({
     });
   };
 
+  const startGameRef = useRef(startGame);
+  useEffect(() => { startGameRef.current = startGame; });
+  useEffect(() => {
+    // Opened from the hub: start immediately unless a genuine saved session exists.
+    if (!autoStart || sessionStorage.getItem(storageKey)) return;
+    const timer = window.setTimeout(() => startGameRef.current(), 0);
+    return () => window.clearTimeout(timer);
+  }, [autoStart, storageKey]);
+
   const submitGuess = (event: FormEvent) => {
     event.preventDefault();
     if (state.phase !== "active" || guess.trim().length === 0) return;
@@ -245,11 +260,13 @@ export function QuickRushGame({
             ? dictionary.quickRush.timerThirty
             : "";
 
+  const copy = getArenaCopy(locale);
+
   if (recovery && !ignoreStoredSession && state.phase === "idle") {
     return (
-      <main className="inner-page shell classic-shell">
+      <main className="inner-page shell classic-shell" data-mode="rush">
         <section className="recovery-panel" role="dialog" aria-labelledby="quick-recovery-title">
-          <p className="eyebrow"><span aria-hidden="true" />{dictionary.landing.modes.quickRush.name}</p>
+          <p className="eyebrow"><Icon name="refresh" size={16} />{dictionary.landing.modes.quickRush.name}</p>
           <h1 id="quick-recovery-title">{dictionary.quickRush.resumeTitle}</h1>
           <p>{dictionary.quickRush.resumeBody}</p>
           <div className="action-row">
@@ -276,16 +293,17 @@ export function QuickRushGame({
 
   if (state.phase === "idle") {
     return (
-      <main className="inner-page shell quick-start-page">
-        <header className="page-heading">
-          <p className="eyebrow"><span aria-hidden="true" />{dictionary.landing.modes.quickRush.name}</p>
+      <main className="inner-page shell quick-start-page" data-mode="rush">
+        <section className="mode-intro">
+          <p className="eyebrow"><Icon name="bolt" size={16} />{dictionary.landing.modes.quickRush.name}</p>
           <h1>{dictionary.quickRush.title}</h1>
           <p>{dictionary.quickRush.intro}</p>
-        </header>
-        <div className="quick-start-actions">
-          <button className="button button-primary" onClick={() => startGame()}>{dictionary.quickRush.startAction}</button>
-          <button className="button button-secondary" onClick={onReturn}>{dictionary.quickRush.returnModes}</button>
-        </div>
+          <p className="mode-facts">{formatCopy(copy.hub.rushFacts, { seconds: GAME_CONFIG.quickRush.sessionSeconds })}</p>
+          <div className="quick-start-actions">
+            <button className="button button-primary button-large" onClick={() => startGame()}><Icon name="bolt" size={18} />{dictionary.quickRush.startAction}</button>
+            <button className="button button-ghost" onClick={onReturn}>{dictionary.quickRush.returnModes}</button>
+          </div>
+        </section>
       </main>
     );
   }
@@ -297,6 +315,7 @@ export function QuickRushGame({
         dictionary={dictionary}
         locale={locale}
         persistenceStatus={publicAccountsEnabled ? persistenceStatus : "guest"}
+        recordId={sessionStorage.getItem(`${storageKey}:completion-id`) ?? state.seed}
         headingRef={summaryRef}
         onNew={() => startGame()}
         onReplay={() => startGame(state.seed)}
@@ -311,72 +330,88 @@ export function QuickRushGame({
   const transitioning = state.phase === "transitioning";
 
   return (
-    <main className={`classic-page quick-rush-page shell${transitioning ? " is-transitioning" : ""}`}>
-      <div className="quick-rush-layout">
-        <section className="game-card" aria-labelledby="quick-clue-heading">
-          <div className="game-kicker">
-            <span>{dictionary.landing.modes.quickRush.name}</span>
-            <span>{dictionary.quickRush.wordProgress} {number.format(state.currentWordIndex + 1)} / {number.format(state.wordIds.length)}</span>
-          </div>
+    <main className={`game-page quick-rush-page shell${transitioning ? " is-transitioning" : ""}`} data-mode="rush">
+      <GameHud
+        mode="rush"
+        modeLabel={dictionary.landing.modes.quickRush.name}
+        badge={copy.hud.guestPractice}
+        progress={{ label: `${dictionary.quickRush.wordProgress} ${number.format(state.currentWordIndex + 1)} / ${number.format(state.wordIds.length)}`, value: 0, max: 1, indeterminate: true }}
+        timer={<Countdown seconds={number.format(remainingSeconds)} label={dictionary.quickRush.time} unit={dictionary.quickRush.seconds}
+          low={remainingSeconds <= 10} lowLabel={copy.hud.timeLow} />}
+        score={{ label: dictionary.quickRush.score, value: number.format(state.score) }}
+      >
+        <dl className="hud-tally">
+          <div><dt>{dictionary.quickRush.correctCount}</dt><dd>{number.format(correctCount)}</dd></div>
+          <div><dt>{dictionary.quickRush.skippedCount}</dt><dd>{number.format(skippedCount)}</dd></div>
+          <div><dt>{dictionary.quickRush.incorrectCount}</dt><dd>{number.format(state.incorrectAttempts)}</dd></div>
+        </dl>
+      </GameHud>
+      <div className="rush-meter" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, (remainingSeconds / configuredSessionSeconds()) * 100))}%` }} /></div>
+      <section className="game-card" aria-labelledby="quick-clue-heading">
+        <div className="clue-panel">
           <p className="clue-label" id="quick-clue-heading">{dictionary.quickRush.clue}</p>
           <h1 className="clue-text">{currentWord.clue}</h1>
           <p className="quick-category">{dictionary.quickRush.category}: <strong>{currentWord.category}</strong></p>
           <p className="answer-length">{dictionary.quickRush.answerLength}: <strong>{number.format(characters.length)} {dictionary.quickRush.letters}</strong></p>
-          <div
-            className="masked-word"
-            role="img"
-            aria-label={formatMessage(dictionary.quickRush.maskedStatus, { total: characters.length })}
-          >
-            {characters.map((character, index) => (
-              <span className={transitioning ? "is-visible" : ""} aria-hidden="true" key={index}>
-                {transitioning ? character : "•"}
-              </span>
-            ))}
+          <LetterTiles
+            label={formatMessage(dictionary.quickRush.maskedStatus, { total: characters.length })}
+            letters={characters.map((character) => ({ character, visible: transitioning }))}
+          />
+        </div>
+        <form className="answer-form" onSubmit={submitGuess}>
+          <label htmlFor="quick-rush-answer">{dictionary.quickRush.answerLabel}</label>
+          <div className="answer-entry">
+            <input
+              ref={inputRef}
+              id="quick-rush-answer"
+              name="answer"
+              value={guess}
+              onChange={(event) => setGuess(event.target.value)}
+              placeholder={dictionary.quickRush.answerPlaceholder}
+              autoComplete="off"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="send"
+              lang={locale}
+              disabled={transitioning}
+              aria-invalid={invalidFeedback || undefined}
+              aria-describedby={feedback ? "quick-rush-feedback" : undefined}
+            />
+            <button className="button button-primary" type="submit" disabled={transitioning || guess.trim().length === 0}>{dictionary.quickRush.submit}</button>
           </div>
-          <form className="answer-form" onSubmit={submitGuess}>
-            <label htmlFor="quick-rush-answer">{dictionary.quickRush.answerLabel}</label>
-            <div className="answer-entry">
-              <input
-                ref={inputRef}
-                id="quick-rush-answer"
-                name="answer"
-                value={guess}
-                onChange={(event) => setGuess(event.target.value)}
-                placeholder={dictionary.quickRush.answerPlaceholder}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                disabled={transitioning}
-                aria-invalid={invalidFeedback || undefined}
-                aria-describedby={feedback ? "quick-rush-feedback" : undefined}
-              />
-              <button className="button button-primary" type="submit" disabled={transitioning || guess.trim().length === 0}>{dictionary.quickRush.submit}</button>
-            </div>
-          </form>
+        </form>
+        <div className="action-bar">
           <button
-            className="button button-secondary quick-skip"
+            className="button button-tool quick-skip"
             disabled={transitioning}
             onClick={() => { setGuess(""); dispatch({ type: "SKIP", nowMs: Date.now() }); }}
           >
-            {formatMessage(dictionary.quickRush.skip, { seconds: GAME_CONFIG.quickRush.skipTimePenaltySeconds })}
+            <Icon name="skip" size={18} />{formatMessage(dictionary.quickRush.skip, { seconds: GAME_CONFIG.quickRush.skipTimePenaltySeconds })}
           </button>
-          <p id="quick-rush-feedback" className="game-feedback" role="status" aria-live="polite">{feedback}</p>
-          {transitioning && latestResult && resolvedWord && (
-            <section className="quick-transition" aria-live="polite">
-              <strong>{resultLabel(latestResult, dictionary.quickRush)}</strong>
-              <span>{dictionary.quickRush.resolvedAnswer}: {resolvedWord.answerDisplay}</span>
-            </section>
-          )}
-        </section>
-        <aside className="status-panel quick-status-panel" aria-label={dictionary.quickRush.time}>
-          <div className="timer-metric"><span>{dictionary.quickRush.time}</span><strong>{number.format(remainingSeconds)}</strong><small>{dictionary.quickRush.seconds}</small></div>
-          <div><span>{dictionary.quickRush.score}</span><strong>{number.format(state.score)}</strong></div>
-          <div><span>{dictionary.quickRush.correctCount}</span><strong>{number.format(correctCount)}</strong></div>
-          <div><span>{dictionary.quickRush.skippedCount}</span><strong>{number.format(skippedCount)}</strong></div>
-          <div><span>{dictionary.quickRush.incorrectCount}</span><strong>{number.format(state.incorrectAttempts)}</strong></div>
-          <div className="seed-metric"><span>{dictionary.quickRush.sessionSeed}</span><code>{state.seed}</code></div>
-        </aside>
-      </div>
+        </div>
+        <p id="quick-rush-feedback" className="game-feedback" role="status" aria-live="polite" data-kind={state.feedback?.kind}>{feedback}</p>
+        {transitioning && latestResult && resolvedWord && (
+          <section className="quick-transition" aria-live="polite" data-success={latestResult.outcome === "correct" || undefined}>
+            <strong><Icon name={latestResult.outcome === "correct" ? "check" : "skip"} size={16} />{resultLabel(latestResult, dictionary.quickRush)}</strong>
+            <span>{dictionary.quickRush.resolvedAnswer}: {resolvedWord.answerDisplay}</span>
+          </section>
+        )}
+      </section>
+      <FirstGameTip
+        id="rush"
+        label={copy.tips.label}
+        text={formatCopy(copy.tips.rush, {
+          seconds: GAME_CONFIG.quickRush.sessionSeconds,
+          wrong: GAME_CONFIG.quickRush.incorrectTimePenaltySeconds,
+          skip: GAME_CONFIG.quickRush.skipTimePenaltySeconds,
+        })}
+        dismissLabel={copy.tips.dismiss}
+      />
+      <details className="session-details">
+        <summary>{copy.hud.sessionDetails}</summary>
+        <p className="seed-metric"><span>{dictionary.quickRush.sessionSeed}</span><code>{state.seed}</code></p>
+      </details>
       <p className="sr-only" role="status" aria-live="polite">{timerAnnouncement}</p>
     </main>
   );
@@ -387,6 +422,7 @@ function QuickRushSummary({
   dictionary,
   locale,
   persistenceStatus,
+  recordId,
   headingRef,
   onNew,
   onReplay,
@@ -397,6 +433,7 @@ function QuickRushSummary({
   dictionary: Dictionary;
   locale: SupportedLocale;
   persistenceStatus: PersistenceStatus;
+  recordId: string;
   headingRef: React.RefObject<HTMLHeadingElement | null>;
   onNew: () => void;
   onReplay: () => void;
@@ -404,9 +441,15 @@ function QuickRushSummary({
   onPlayClassic: () => void;
 }) {
   const stats = calculateQuickRushStatistics(state);
+  const copy = getArenaCopy(locale);
   const localeTag = locale === "tr" ? "tr-TR" : "en-US";
-  const number = new Intl.NumberFormat(localeTag, { maximumFractionDigits: 1 });
+  const number = useMemo(() => new Intl.NumberFormat(localeTag, { maximumFractionDigits: 1 }), [localeTag]);
   const percent = new Intl.NumberFormat(localeTag, { style: "percent", maximumFractionDigits: 1 });
+  const record = useMemo(() => persistenceStatus === "guest" ? {
+    id: `rush:${recordId}`, mode: "rush" as const, locale, score: stats.totalScore,
+    correct: stats.correctAnswers, total: stats.wordsAttempted, completedAt: new Date().toISOString(),
+  } : null, [locale, persistenceStatus, recordId, stats.correctAnswers, stats.totalScore, stats.wordsAttempted]);
+  const comparison = usePracticeResult(record, copy, number.format);
   const words = new Map(developmentWords.map((word) => [word.id, word]));
   const timeValue = (milliseconds: number | null) =>
     milliseconds === null
@@ -423,39 +466,41 @@ function QuickRushSummary({
     [dictionary.quickRush.fastestCorrectTime, timeValue(stats.fastestCorrectMs)],
     [dictionary.quickRush.wordsAttempted, number.format(stats.wordsAttempted)],
   ] as const;
+  const status = persistenceStatus === "saved" ? dictionary.account.progressSaved : persistenceStatus === "guest" ? dictionary.account.deviceLocal : persistenceStatus === "failed" ? dictionary.account.savingFailed : persistenceStatus === "saving" ? dictionary.account.crossDevice : "";
   return (
-    <main className="inner-page shell summary-page quick-summary-page">
-      <header className="summary-heading">
-        <p className="eyebrow"><span aria-hidden="true" />{dictionary.landing.modes.quickRush.name}</p>
-        <h1 ref={headingRef} tabIndex={-1}>{dictionary.quickRush.summaryTitle}</h1>
-        <p>{dictionary.quickRush.summaryIntro}</p>
-        <p className="persistence-status" role="status">{persistenceStatus === "saved" ? dictionary.account.progressSaved : persistenceStatus === "guest" ? dictionary.account.deviceLocal : persistenceStatus === "failed" ? dictionary.account.savingFailed : persistenceStatus === "saving" ? dictionary.account.crossDevice : ""}</p>
-        <div className="summary-score"><span>{dictionary.quickRush.score}</span><strong>{number.format(stats.totalScore)}</strong></div>
-      </header>
-      <section className="summary-grid" aria-label={dictionary.quickRush.summaryTitle}>
-        {items.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}
-      </section>
+    <main className="inner-page shell summary-page quick-summary-page" data-mode="rush">
+      <ResultHero
+        mode="rush"
+        eyebrow={dictionary.landing.modes.quickRush.name}
+        title={dictionary.quickRush.summaryTitle}
+        intro={dictionary.quickRush.summaryIntro}
+        scoreLabel={dictionary.quickRush.score}
+        score={number.format(stats.totalScore)}
+        headingRef={headingRef}
+        status={<p className="persistence-status" role="status">{status}</p>}
+        comparison={comparison}
+      />
+      <div className="summary-actions">
+        <button className="button button-primary" onClick={onNew}><Icon name="bolt" size={16} />{dictionary.quickRush.newGame}</button>
+        <button className="button button-secondary" onClick={onReplay}>{dictionary.quickRush.replaySeed}</button>
+        <button className="button button-secondary" onClick={onPlayClassic}>{dictionary.quickRush.playClassic}</button>
+        <button className="button button-ghost" onClick={onReturn}>{dictionary.quickRush.returnModes}</button>
+      </div>
+      <StatGrid label={dictionary.quickRush.summaryTitle} items={items} />
       <p className="accuracy-detail">{dictionary.quickRush.accuracyDetail}</p>
       <p className="summary-seed"><span>{dictionary.quickRush.sessionSeed}</span><code>{state.seed}</code></p>
-      <section className="round-list" aria-labelledby="quick-results-title">
-        <h2 id="quick-results-title">{dictionary.quickRush.wordResults}</h2>
-        <ol>
-          {state.results.map((result) => (
-            <li key={result.sequence}>
-              <span>{dictionary.quickRush.wordProgress} {number.format(result.sequence)}</span>
-              <strong>{words.get(result.wordId)?.answerDisplay}</strong>
-              <span>{resultLabel(result, dictionary.quickRush)}</span>
-              <b>{number.format(result.score.total)}</b>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <div className="summary-actions">
-        <button className="button button-primary" onClick={onNew}>{dictionary.quickRush.newGame}</button>
-        <button className="button button-secondary" onClick={onReplay}>{dictionary.quickRush.replaySeed}</button>
-        <button className="button button-secondary" onClick={onReturn}>{dictionary.quickRush.returnModes}</button>
-        <button className="button button-secondary" onClick={onPlayClassic}>{dictionary.quickRush.playClassic}</button>
-      </div>
+      <RoundReview
+        id="quick-results-title"
+        title={dictionary.quickRush.wordResults}
+        rows={state.results.map((result) => ({
+          key: result.sequence,
+          label: `${dictionary.quickRush.wordProgress} ${number.format(result.sequence)}`,
+          answer: words.get(result.wordId)?.answerDisplay,
+          outcome: resultLabel(result, dictionary.quickRush),
+          success: result.outcome === "correct",
+          score: number.format(result.score.total),
+        }))}
+      />
     </main>
   );
 }

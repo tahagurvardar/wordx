@@ -15,4 +15,13 @@ describe("cron authorization", () => {
     expect(isAuthorizedCronRequest(new Request("http://localhost", { headers: { authorization: "Basic no" } }))).toBe(false);
     expect(isAuthorizedCronRequest(new Request("http://localhost", { headers: { authorization: "Bearer wrong" } }))).toBe(false);
   });
+
+  it("rejects a missing or short configuration even with a matching header", () => {
+    const request = new Request("http://localhost", { headers: { authorization: "Bearer short" } });
+    for (const secret of [undefined, "short"]) {
+      vi.stubEnv("CRON_SECRET", secret);
+      resetServerEnvironmentForTests();
+      expect(isAuthorizedCronRequest(request)).toBe(false);
+    }
+  });
 });

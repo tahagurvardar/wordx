@@ -2,121 +2,89 @@
 
 **Think Fast. Find the Word.** · **Hızlı düşün, kelimeyi bul.**
 
-WordX is an original, guest-first Turkish and English word puzzle. Concise clues, deterministic help, bounded scoring, and accessible keyboard workflows support three complete modes:
+![WordX v2 cover: a frame around real captures of the hub and the Turkish phone game](docs/assets/cover.png)
 
-- **Classic:** ten rounds with Reveal, Freeze, and an optional Risk Answer.
-- **Quick Rush:** one shared countdown with rapid answers, skips, and time penalties.
-- **Daily Challenge:** five server-selected rounds with one official attempt per locale/date and a separate Practice mode.
+WordX is an original, guest-first word game in Turkish and English. You read a short original clue and type the one word it describes. v2, **Lexical Arena**, rebuilds the interface around editorial serif clues, a precise game HUD and three distinct modes:
 
-Every game remains playable without an account. Optional password accounts add private server-persisted history, XP, levels, achievements, preferences, session controls, personal-data export, and permanent password-confirmed deletion. There are no public profiles or leaderboards.
+- **Classic** (lime): ten rounds of 75 seconds with Reveal, a one-use Freeze and an optional Risk Answer.
+- **Quick Rush** (violet): one 60-second clock, words keep coming, wrong answers cost 2 seconds and skips cost 1.
+- **Daily Challenge** (coral): the same five words for everyone on each UTC day. There is one official attempt per language, then Practice.
+
+Every mode is playable immediately without an account. Guest practice history stays in the browser, is labelled unverified, and can be cleared. Optional accounts add private, server-verified history, XP, achievements, export and deletion. They are disabled in the public guest configuration until production prerequisites are met (see below).
 
 ## Screenshots
 
-Real guest interfaces captured from the local production build at 1440×900.
-Classic and Quick Rush use the fixed `portfolio-v1` seed and a paused screenshot
-clock; Daily Challenge uses its actual server UTC date and content selection.
-No account, email, private history or synthetic user is shown.
+Unedited captures of the local production build. Provenance, seeds and hashes are in [capture-manifest.json](docs/assets/screenshots/capture-manifest.json) and [how they were made](docs/assets/screenshots/README.md).
 
-| Landing | Classic gameplay |
-|---|---|
-| ![WordX landing](docs/assets/screenshots/landing-en.png) | ![Seeded Classic gameplay](docs/assets/screenshots/classic-en.png) |
-| Quick Rush | Daily Challenge |
-| ![Seeded Quick Rush gameplay](docs/assets/screenshots/quick-rush-en.png) | ![Daily Challenge guest gameplay](docs/assets/screenshots/daily-challenge-en.png) |
+| Hub | Classic round |
+| --- | --- |
+| ![Hub with live Daily status](docs/assets/screenshots/hub-en-desktop.png) | ![Classic round 3 after one Reveal](docs/assets/screenshots/classic-en-desktop.png) |
+| **Quick Rush** | **Daily Challenge** |
+| ![Quick Rush after three answers](docs/assets/screenshots/quick-rush-en-desktop.png) | ![Official Daily, round 1](docs/assets/screenshots/daily-en-desktop.png) |
+| **Turkish Daily result** | **Paper light theme** |
+| ![Completed Turkish Daily](docs/assets/screenshots/daily-result-tr-desktop.png) | ![Hub in the light theme](docs/assets/screenshots/hub-en-light.png) |
 
-[Capture provenance and reproduction](docs/assets/screenshots/README.md).
-Account features remain disabled on the public staging demo.
+| Turkish Classic on a phone | Turkish hub on a phone |
+| --- | --- |
+| <img src="docs/assets/screenshots/classic-tr-mobile.png" alt="Turkish Classic on a 390 px phone" width="300"> | <img src="docs/assets/screenshots/hub-tr-mobile.png" alt="Turkish hub on a 390 px phone" width="300"> |
 
 ## Release status
 
-The source repository is published as WordX v1.0.0. A public guest-first staging demo is available at [wordx-staging.vercel.app](https://wordx-staging.vercel.app). Classic, Quick Rush, Daily Challenge, and Daily Practice are playable there without an account. Account features are temporarily disabled on the public staging demo.
+- **Code:** v2.0.0 is a release candidate on `rebuild/wordx-v2`. It is not merged to `main` or deployed.
+- **Public demo:** the earlier v1 staging demo is paused. The [staging site](https://wordx-staging.vercel.app) returned `503 DEPLOYMENT_PAUSED` at recovery.
+- **Accounts in production:** not ready. They need a verified email sender and domain, isolated production database and backups, trusted ingress and monitoring. These are external and may cost money, so they are intentionally not configured. The guest configuration keeps `WORDX_PUBLIC_ACCOUNTS_ENABLED=false`.
+- **Content:** the active packs are the v1 sets (12 practice words and 60 Daily words per language). Larger original candidate packs (`daily-v2`, 150 per language; `practice-v2`, 210 per language) are integrated and versioned but not scheduled. They were reviewed with AI assistance only and need a [human editorial review](docs/human-review-checklist-v2.md) before activation. See [content packs](docs/content-v2.md).
 
-Full Resend-backed accounts, a verified email domain, and production infrastructure are not yet configured. PostgreSQL migrations, health checks, redacted diagnostics, rate limiting, bounded reconciliation/retention jobs, security headers, release checks, and operational runbooks are implemented.
+## Architecture and trust model
 
-## Technology and architecture
+Next.js 16 (App Router), React 19, strict TypeScript, Tailwind CSS 4, Better Auth, Prisma and PostgreSQL, Zod, Vitest, Playwright and axe-core. It is one application backed by one database, with no extra services.
 
-- Next.js 16 App Router, React 19, strict TypeScript, Tailwind CSS
-- Better Auth with Prisma and PostgreSQL
-- Zod validation, HMAC-signed HttpOnly Daily cookies, server-side answer checking
-- Vitest, Testing Library, Playwright Chromium, and axe-core
+- **Pure game engines** (`src/domain`) own scoring, selection, timing and normalization (including Turkish İ/ı/I/i).
+- **Guest play** uses browser fixtures by default. The gated 210-word pool runs through the server practice endpoint. Only resolved answers are returned in reviews. Guest scores stay local and earn no XP.
+- **Signed-in Classic and Rush** run on server-owned play sessions. The client sends actions; the server keeps the seed, deadline and answers, applies compare-and-set revisions, and finalizes once into a verified result and an XP ledger.
+- **Daily** guest state is an HMAC-signed cookie with no answers. Official signed-in attempts are unique per user, language and UTC date.
+- **Quotas** for signed-in users use a dedicated table with one atomic upsert per decision and fail closed on storage errors. Guest Daily uses the same table on account deployments and bounded memory per instance in guest-only mode. Better Auth protects the auth routes.
+- **Script CSP** uses a per-request nonce with `strict-dynamic`, so every page renders dynamically.
 
-Framework-independent game state machines own timing, scoring, recovery, and validation. Server application services revalidate completed game state before persistence and derive progression from trusted stored results. Protected routes derive ownership from a server-validated session; client input cannot select another user or award XP. See [architecture](docs/architecture.md) and the [security review](docs/security-review.md).
+Diagrams: [architecture](docs/architecture.md). Design system and measured contrast: [Lexical Arena](docs/design/lexical-arena.md). Security: [security review](docs/security-review.md).
 
 ## Local setup
 
-Requirements:
-
-- Node.js 22.x and npm
-- PostgreSQL for account-backed development
+Requirements: Node.js 22.x and npm. No database is needed for guest play.
 
 ```bash
 npm ci
-copy .env.example .env
-npm run dev
+# Guest-only production build on loopback (PowerShell: set the variables with $env:NAME="value")
+WORDX_ENVIRONMENT=local WORDX_PUBLIC_ACCOUNTS_ENABLED=false WORDX_PUBLIC_URL=http://127.0.0.1:3100 BETTER_AUTH_URL=http://127.0.0.1:3100 npm run build
+npm run start -- --hostname 127.0.0.1 --port 3100
+# open http://127.0.0.1:3100/en or /tr
 ```
 
-Set `DATABASE_URL` to a disposable local PostgreSQL database and apply migrations:
-
-```bash
-npx prisma migrate deploy
-```
-
-Guest landing pages and gameplay remain available when account storage is unavailable. Local email defaults to capture and performs no Resend request. Synthetic browser tests can inspect captured messages only when both the test environment and browser-test flag are active.
-
-Integration and browser tests automatically create isolated PostgreSQL clusters under the ignored `.wordx-postgres` directory. The restore drill additionally requires PostgreSQL `initdb`, `pg_ctl`, `pg_dump`, and `pg_restore` from one compatible installation, discoverable through `PATH` or `WORDX_POSTGRES_BIN`.
+For account development, copy `.env.example` to `.env`, point `DATABASE_URL` at a disposable local PostgreSQL database and run `npx prisma migrate deploy`. Email defaults to local capture; no provider is ever called locally.
 
 ## Commands
 
 ```bash
-npm run dev
-npm run content:validate
-npm run lint
-npm run typecheck
-npm test
-npm run test:integration
-npm run test:migration-upgrade
-npm run build
-npm run test:browser
-npm run restore:drill
-npm run release:check
-npm run release:check:full
+npm run lint && npm run typecheck && npm test   # static checks + unit/component
+npm run test:integration                        # isolated PostgreSQL (auto-created under .wordx-postgres)
+npm run test:browser                            # Chromium E2E against a test build
+npm run test:browser:guest-staging              # guest-only configuration
+npm run test:browser:verification               # email-verification-required signup
+npx playwright test --config playwright.cross-browser.config.ts   # Firefox, WebKit, mobile Chromium smoke
+npm run restore:drill                           # synthetic backup/restore drill
+npm run release:check                           # all required gates (Node 22 only)
+npx tsx scripts/capture-portfolio.ts            # regenerate portfolio screenshots
 ```
 
-`release:check` requires Node 22 and always runs repository-safe checks; isolated PostgreSQL, browser, and restore checks are clearly optional unless explicitly enabled. `release:check:full` enables all of them, starts from `npm ci`, uses only local synthetic data, and performs no push or deployment.
+Browser and integration tests create a throwaway PostgreSQL cluster on loopback port 55432 and use synthetic users with captured email only.
 
-## Test summary
+## Verification summary
 
-The current suite contains:
+Earlier local results and the checks for the expanded pool are in the [v2 verification report](docs/verification-v2.md). It includes the unit, integration, browser, cross-browser, accessibility, Lighthouse lab, dependency-audit and restore-drill results, plus known limitations.
 
-- 165 unit/component tests across 36 Vitest files
-- 17 PostgreSQL integration tests across 3 files
-- 38 Chromium browser tests across 7 files
-- 220 tests across 46 files in total
+## Not included
 
-Coverage includes Turkish/English gameplay, recovery, accessibility and narrow layouts, auth and privacy controls, trusted progression, concurrency/idempotency, retention boundaries, migration upgrades, health/security headers, email capture, signed webhooks, and restore safety.
-
-## Privacy, security, and operations
-
-Passwords, sessions, verification/reset tokens, and rate limiting are owned by Better Auth. Daily state is HMAC-signed and does not include answers. Resend callbacks verify the exact signed raw body and retain only bounded delivery metadata. Operational logs recursively redact sensitive fields; metrics remain behind an unconfigured adapter. Account exports are streamed and account deletion cascades owned data.
-
-Runbooks cover [retention](docs/operations/retention.md), [backup and restore](docs/operations/backup-and-restore.md), [database migrations](docs/operations/database-migrations.md), [incidents](docs/operations/incidents.md), [secret rotation](docs/operations/secret-rotation.md), and [future staging](docs/operations/staging-deployment.md).
-
-## Deployment requirements and limitations
-
-The following remain external/manual:
-
-- isolated production application/database resources
-- production secrets and trusted proxy/ingress configuration
-- a verified Resend sender/domain and signed webhook endpoint
-- provider backup/PITR confirmation and measured staging recovery objectives
-- production monitoring, alerting, and log retention
-- privacy/legal review and assigned operational owners
-- production migration, account, email, webhook, smoke, and rollback validation
-
-WordX does not currently include multiplayer, public profiles, global leaderboards, an admin/editorial interface, analytics, payments, or a production deployment.
-
-## Roadmap
-
-Staging and production validation come before editorial tooling or multiplayer work. See the [roadmap](docs/roadmap.md).
+There is no multiplayer, global leaderboard, public profile, daily archive, ads, payments, analytics or offline/PWA mode. Focus Practice (an untimed, category mode) is a documented follow-up and does not ship in v2.
 
 ## License
 

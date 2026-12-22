@@ -1,7 +1,7 @@
 import { betterAuth } from "better-auth/minimal";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { getPrisma } from "@/server/database";
-import { getServerEnvironment } from "@/server/env";
+import { getServerEnvironment, sessionCookieAttributes } from "@/server/env";
 import { getTransactionalEmailService } from "@/server/email";
 import { scheduleEmail } from "@/server/email/schedule";
 import { metrics } from "@/server/operations/metrics";
@@ -25,7 +25,7 @@ function actionUrl(path: string, token?: string) {
 
 function createWordXAuth() {
   const environment = getServerEnvironment();
-  const secureCookies = (environment.classification === "production" || environment.classification === "staging") && !environment.allowInsecureTestCookies;
+  const cookieAttributes = sessionCookieAttributes(environment);
   const browserTest = environment.classification === "test" && process.env.NEXT_PUBLIC_WORDX_BROWSER_TEST === "1";
   return betterAuth({
       appName: "WordX",
@@ -49,8 +49,8 @@ function createWordXAuth() {
         enabled: true,
         minPasswordLength: 12,
         maxPasswordLength: 128,
-        autoSignIn: true,
-        requireEmailVerification: false,
+        autoSignIn: !environment.requireEmailVerification,
+        requireEmailVerification: environment.requireEmailVerification,
         resetPasswordTokenExpiresIn: 3_600,
         revokeSessionsOnPasswordReset: true,
         async sendResetPassword({ user, url }) {
@@ -70,7 +70,7 @@ function createWordXAuth() {
       user: {
         additionalFields: {
           role: { type: "string", required: true, defaultValue: "USER", input: false },
-          preferredLocale: { type: "string", required: false, input: false },
+          preferredLocale: { type: ["TR", "EN"] as const, required: false, input: true },
         },
       },
       rateLimit: {
@@ -88,13 +88,8 @@ function createWordXAuth() {
       },
       advanced: {
         cookiePrefix: "wordx",
-        useSecureCookies: secureCookies,
-        defaultCookieAttributes: {
-          httpOnly: true,
-          sameSite: "lax",
-          secure: secureCookies,
-          path: "/",
-        },
+        useSecureCookies: cookieAttributes.secure,
+        defaultCookieAttributes: cookieAttributes,
       },
   });
 }

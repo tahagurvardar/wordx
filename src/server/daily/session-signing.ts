@@ -24,6 +24,7 @@ const resultSchema = z.object({
 
 export const dailySessionSchema = z.object({
   schemaVersion: z.literal(1),
+  quotaId: z.uuid().optional(),
   locale: z.enum(["tr", "en"]),
   mode: z.enum(["official", "practice"]),
   date: z.iso.date(),
@@ -70,10 +71,10 @@ export function signDailySession(session: DailySession, secret = dailySessionSec
 export function verifyDailySession(token: string, secret = dailySessionSecret()): DailySession | null {
   try {
     const [encoded, supplied, extra] = token.split(".");
-    if (!encoded || !supplied || extra) return null;
+    if (!encoded || !supplied || extra !== undefined) return null;
     const expected = signature(encoded, secret);
     const actual = Buffer.from(supplied, "base64url");
-    if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
+    if (actual.toString("base64url") !== supplied || expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
     return dailySessionSchema.parse(JSON.parse(Buffer.from(encoded, "base64url").toString("utf8")));
   } catch {
     return null;

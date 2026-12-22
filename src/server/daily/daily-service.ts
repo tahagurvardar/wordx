@@ -1,4 +1,5 @@
 import { GAME_CONFIG } from "@/config/game";
+import { dailySelectionConfig, resolveDailyPack, type ContentPreview } from "@/content/pack-registry";
 import { selectDailyWords, utcDateKey } from "@/domain/daily-selection";
 import type { DailyCompletionRecord, DailyRoundProgress, DailyWordEntry, WordContentRepository } from "@/domain/repositories";
 import { answersMatch, validateAnswer } from "@/domain/normalization";
@@ -49,6 +50,7 @@ export class DailyService {
   constructor(
     private readonly words: WordContentRepository,
     private readonly clock: DailyClock = () => new Date(),
+    private readonly preview: ContentPreview | null = null,
   ) {}
 
   async start(locale: SupportedLocale, mode: "official" | "practice", existing?: DailySession | null) {
@@ -57,8 +59,9 @@ export class DailyService {
     if (existing && existing.locale === locale && existing.date === date && existing.mode === mode) {
       return this.resume(existing);
     }
-    const pool = await this.words.listActive(locale, GAME_CONFIG.daily.contentVersion);
-    const selection = selectDailyWords(pool, locale, now);
+    const config = dailySelectionConfig(now, this.preview);
+    const pool = await this.words.listActive(locale, config.contentVersion);
+    const selection = selectDailyWords(pool, locale, now, config);
     const time = now.getTime();
     const session: DailySession = {
       schemaVersion: 1,
@@ -178,7 +181,7 @@ export class DailyService {
 
   private assertCurrent(session: DailySession) {
     if (session.date !== utcDateKey(this.clock())) throw new DailyServiceError("SESSION_EXPIRED", "Daily session belongs to another UTC date.");
-    if (session.rulesVersion !== GAME_CONFIG.daily.rulesVersion || session.contentVersion !== GAME_CONFIG.daily.contentVersion) {
+    if (session.rulesVersion !== GAME_CONFIG.daily.rulesVersion || session.contentVersion !== resolveDailyPack(new Date(`${session.date}T00:00:00.000Z`), this.preview).version) {
       throw new DailyServiceError("SESSION_EXPIRED", "Daily session version is no longer current.");
     }
   }

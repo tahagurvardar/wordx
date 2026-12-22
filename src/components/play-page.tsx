@@ -5,11 +5,13 @@ import type { Dictionary } from "@/i18n/dictionaries";
 export function PlayPage({
   dictionary,
   locale,
-  publicAccountsEnabled = true,
+  signedIn = false,
+  expanded = false,
 }: {
   dictionary: Dictionary;
   locale: SupportedLocale;
-  publicAccountsEnabled?: boolean;
+  signedIn?: boolean;
+  expanded?: boolean;
 }) {
-  return <ClassicGame dictionary={dictionary} locale={locale} publicAccountsEnabled={publicAccountsEnabled} />;
+  return <ClassicGame expanded={expanded} dictionary={dictionary} locale={locale} signedIn={signedIn} publicAccountsEnabled={false} />;
 }

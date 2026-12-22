@@ -4,6 +4,7 @@ import { ContentPackWordRepository } from "@/adapters/content-pack-word-reposito
 import { PrismaDailyProgressRepository } from "@/adapters/prisma-daily-progress-repository";
 import { AccountService } from "@/application/account-service";
 import { GuestImportService } from "@/application/guest-import-service";
+import { ProgressionService } from "@/application/progression-service";
 import { GameResultService } from "@/application/game-result-service";
 import { getAuth } from "@/server/auth";
 import { getPrisma } from "@/server/database";
@@ -58,6 +59,7 @@ beforeEach(async () => {
   await prisma.user.deleteMany();
   await prisma.verification.deleteMany();
   await prisma.rateLimit.deleteMany();
+  await prisma.quotaBucket.deleteMany();
 });
 
 afterAll(async () => { await prisma.$disconnect(); });
@@ -92,13 +94,14 @@ describe("PostgreSQL identity and progress", () => {
   it("reports real stats/history and cascades owned records on user deletion", async () => {
     const user = await createUser("stats@example.test");
     const repository = new PrismaDailyProgressRepository(prisma, user.id);
-    await repository.saveWithSource(await completion("2026-07-19"), DailyAttemptSource.GUEST_IMPORT);
+    await repository.saveWithSource(await completion("2026-07-18"), DailyAttemptSource.GUEST_IMPORT);
+    await repository.saveWithSource(await completion("2026-07-19"), DailyAttemptSource.SERVER_PLAY);
     await repository.saveWithSource(await completion("2026-07-20"), DailyAttemptSource.SERVER_PLAY);
     const service = new AccountService(prisma);
     const overview = await service.overview(user.id);
     expect(overview).toMatchObject({ totalCompleted: 2, dailyCompleted: 2, streaks: { en: { current: 2, best: 2 } } });
     const history = await service.history(user.id, { mode: "daily", locale: "en" });
-    expect(history.items).toHaveLength(2);
+    expect(history.items).toHaveLength(3);
     expect(history.items[0].completedAt > history.items[1].completedAt).toBe(true);
     await prisma.user.delete({ where: { id: user.id } });
     expect(await prisma.dailyAttempt.count({ where: { userId: user.id } })).toBe(0);
@@ -127,7 +130,7 @@ describe("PostgreSQL identity and progress", () => {
     expect(await prisma.progressionLedgerEntry.count({ where: { userId: user.id, sourceType: "DAILY_CHALLENGE" } })).toBe(1);
   });
 
-  it("stores verified Classic and Quick Rush completions idempotently for their owner", async () => {
+  it("preserves old snapshots as unverified history, even after retries or rebuild", async () => {
     const user = await createUser("modes@example.test");
     const other = await createUser("other-modes@example.test");
     const service = new GameResultService(prisma);
@@ -137,11 +140,11 @@ describe("PostgreSQL identity and progress", () => {
     await Promise.all([service.saveQuickRush(user.id, quickInput), service.saveQuickRush(user.id, quickInput)]);
     expect(await prisma.classicGameResult.count({ where: { userId: user.id } })).toBe(1);
     expect(await prisma.quickRushGameResult.count({ where: { userId: user.id } })).toBe(1);
-    expect(await prisma.progressionLedgerEntry.count({ where: { userId: user.id } })).toBe(2);
-    const achievements = new Set((await prisma.achievementUnlock.findMany({ where: { userId: user.id }, select: { key: true } })).map((item) => item.key));
-    expect(achievements.has("FIRST_CLASSIC_COMPLETION")).toBe(true);
-    expect(achievements.has("FIRST_QUICK_RUSH_COMPLETION")).toBe(true);
-    expect(achievements.has("QUICK_RUSH_ALL_WORDS")).toBe(true);
+    await service.saveClassic(user.id, { ...classicInput, idempotencyKey: crypto.randomUUID() });
+    await new ProgressionService(prisma).rebuild(user.id, true);
+    expect(await prisma.classicGameResult.count({ where: { userId: user.id, verified: false } })).toBe(2);
+    expect(await prisma.progressionLedgerEntry.count({ where: { userId: user.id } })).toBe(0);
+    expect(await prisma.achievementUnlock.count({ where: { userId: user.id } })).toBe(0);
     expect((await new AccountService(prisma).history(other.id, {})).items).toHaveLength(0);
   });
 });

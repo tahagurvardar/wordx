@@ -6,7 +6,7 @@ import { AccountLifecycleService } from "@/application/account-lifecycle-service
 import { getPrisma } from "@/server/database";
 
 const prisma = getPrisma();
-const base = { language: "EN" as const, seed: "trusted", score: 100, startedAt: new Date("2026-07-01T00:00:00Z"), completedAt: new Date("2026-07-01T00:01:00Z"), durationMs: 60_000, rulesVersion: "r1", contentVersion: "v1" };
+const base = { verified: true, language: "EN" as const, seed: "trusted", score: 100, startedAt: new Date("2026-07-01T00:00:00Z"), completedAt: new Date("2026-07-01T00:01:00Z"), durationMs: 60_000, rulesVersion: "r1", contentVersion: "v1" };
 
 async function user(email: string) { return prisma.user.create({ data: { name: "Test Player", email } }); }
 async function classic(userId: string, key: string, correctCount = 10) {
@@ -16,7 +16,7 @@ async function quick(userId: string, key: string) {
   return prisma.quickRushGameResult.create({ data: { ...base, userId, idempotencyKey: key, completionReason: "timer_expired", correctCount: 3, skippedCount: 0, timedOutCount: 1, incorrectCount: 0, fastestCorrectMs: 500, averageCorrectMs: 700, bestStreak: 3 } });
 }
 
-beforeEach(async () => { await prisma.user.deleteMany(); await prisma.verification.deleteMany(); await prisma.rateLimit.deleteMany(); });
+beforeEach(async () => { await prisma.user.deleteMany(); await prisma.verification.deleteMany(); await prisma.rateLimit.deleteMany(); await prisma.quotaBucket.deleteMany(); });
 afterAll(async () => { await prisma.$disconnect(); });
 
 describe("privacy and private progression on PostgreSQL", () => {
@@ -49,7 +49,7 @@ describe("privacy and private progression on PostgreSQL", () => {
 
   it("reconciliation and rebuild add missing trusted entries without touching imports or orphans", async () => {
     const one = await user("rebuild@example.test"); const result = await quick(one.id, "rebuild-quick");
-    await prisma.progressionLedgerEntry.create({ data: { userId: one.id, sourceType: "CLASSIC", sourceId: "missing-source", xpAmount: 1, reason: "CLASSIC_COMPLETION" } });
+    await prisma.progressionLedgerEntry.create({ data: { userId: one.id, sourceType: "CLASSIC", verified: true, sourceId: "missing-source", xpAmount: 1, reason: "CLASSIC_COMPLETION" } });
     const service = new ProgressionService(prisma); const dry = await service.rebuild(one.id, false);
     expect(dry.before.missingSources).toEqual([{ sourceType: "QUICK_RUSH", sourceId: result.id }]); expect(dry.before.orphanLedgerEntryIds).toHaveLength(1);
     expect(await prisma.progressionLedgerEntry.count({ where: { userId: one.id } })).toBe(1);
@@ -84,7 +84,7 @@ describe("privacy and private progression on PostgreSQL", () => {
     const official = [];
     for (let day = 1; day <= 7; day += 1) official.push(await prisma.dailyAttempt.create({ data: {
       userId: one.id, idempotencyKey: `official-${day}`, date: new Date(`2026-07-0${day}T00:00:00Z`), language: "EN", challengeNumber: day,
-      challengeVersion: "r1:v1", rulesVersion: "r1", contentVersion: "v1", source: "SERVER_PLAY", score: 0, correctCount: 0,
+      challengeVersion: "r1:v1", rulesVersion: "r1", contentVersion: "v1", source: "SERVER_PLAY", verified: true, score: 0, correctCount: 0,
       timedOutCount: 5, incorrectCount: 0, revealCount: 0, bestCombo: 0, completedAt: new Date(`2026-07-0${day}T00:05:00Z`),
     } }));
     await prisma.dailyAttempt.create({ data: { userId: one.id, idempotencyKey: "guest-import", date: new Date("2026-07-08T00:00:00Z"), language: "EN", challengeNumber: 8, challengeVersion: "r1:v1", rulesVersion: "r1", contentVersion: "v1", source: "GUEST_IMPORT", score: 0, correctCount: 0, timedOutCount: 5, incorrectCount: 0, revealCount: 0, bestCombo: 0, completedAt: new Date("2026-07-08T00:05:00Z") } });

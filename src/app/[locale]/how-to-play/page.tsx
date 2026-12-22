@@ -9,5 +9,5 @@ export default async function LocalizedRulesPage({
 }) {
   const { locale } = await params;
   if (!isSupportedLocale(locale)) notFound();
-  return <RulesPage dictionary={getDictionary(locale)} />;
+  return <RulesPage dictionary={getDictionary(locale)} locale={locale} />;
 }

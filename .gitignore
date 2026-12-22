@@ -43,6 +43,9 @@ yarn-error.log*
 .env*
 !.env.example
 /.wordx-postgres/
+/.wordx-autopilot/
+/.serena/
+/.claude/
 
 # tests
 coverage/

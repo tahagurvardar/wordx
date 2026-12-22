@@ -2,7 +2,7 @@ import { getPrisma } from "@/server/database";
 import { readServerEnvironment } from "@/server/env";
 import { metrics } from "@/server/operations/metrics";
 
-export interface ReadinessResult { status: "ready" | "not_ready"; checks: { configuration: "ok" | "failed"; database: "ok" | "failed"; schema: "ok" | "failed" }; }
+export interface ReadinessResult { status: "ready" | "not_ready"; checks: { configuration: "ok" | "failed"; database: "ok" | "failed" | "unused"; schema: "ok" | "failed" | "unused" }; }
 
 async function bounded<T>(operation: Promise<T>, milliseconds: number): Promise<T> {
   return Promise.race([operation, new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), milliseconds))]);
@@ -10,7 +10,12 @@ async function bounded<T>(operation: Promise<T>, milliseconds: number): Promise<
 
 export async function checkReadiness(): Promise<ReadinessResult> {
   const checks: ReadinessResult["checks"] = { configuration: "ok", database: "failed", schema: "failed" };
-  try { readServerEnvironment(); } catch { checks.configuration = "failed"; }
+  try {
+    const env = readServerEnvironment();
+    if (!env.publicAccountsEnabled && !env.databaseUrl && env.classification !== "test") {
+      return { status: "ready", checks: { configuration: "ok", database: "unused", schema: "unused" } };
+    }
+  } catch { return { status: "not_ready", checks: { ...checks, configuration: "failed" } }; }
   try {
     const prisma = getPrisma();
     await bounded(prisma.$queryRaw`SELECT 1`, 2_000);
