@@ -87,15 +87,15 @@ async function cover(browser: Browser) {
   const html = `<!doctype html><html><head><meta charset="utf-8"><style>
     body{margin:0;width:1600px;height:900px;background:#10151d;color:#f4efe4;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;position:relative}
     body:before{content:"";position:absolute;inset:0;background:radial-gradient(900px 520px at 90% -10%,rgba(182,245,74,.12),transparent 70%),radial-gradient(700px 520px at -10% 40%,rgba(163,138,255,.10),transparent 70%)}
-    .copy{position:absolute;left:80px;top:96px;width:520px}
+    .copy{position:absolute;left:80px;top:96px;width:470px}
     .eyebrow{color:#b6f54a;font:700 15px/1 "Segoe UI";letter-spacing:.16em;text-transform:uppercase}
     h1{font:700 104px/1 "Palatino Linotype",Palatino,Georgia,serif;margin:28px 0 0}
     h1 span{color:#b6f54a}
     p{color:#a9b1bd;font-size:22px;line-height:1.55;margin:28px 0 0}
     .chips{display:flex;gap:10px;margin-top:36px}.chips b{padding:8px 14px;border-radius:99px;border:1px solid #46536a;font-size:15px}
     .chips b:nth-child(1){color:#b6f54a}.chips b:nth-child(2){color:#a38aff}.chips b:nth-child(3){color:#ff8b76}
-    .desk{position:absolute;left:640px;top:110px;width:900px;border-radius:18px;border:1px solid #2f3a4a;box-shadow:0 40px 90px rgba(0,0,0,.5)}
-    .phone{position:absolute;left:560px;top:330px;width:270px;border-radius:30px;border:8px solid #222c3a;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+    .desk{position:absolute;left:600px;top:96px;width:860px;border-radius:18px;border:1px solid #2f3a4a;box-shadow:0 40px 90px rgba(0,0,0,.5)}
+    .phone{position:absolute;left:1270px;top:300px;width:262px;height:540px;object-fit:cover;object-position:top;border-radius:32px;border:8px solid #222c3a;box-shadow:0 30px 70px rgba(0,0,0,.6)}
     .note{position:absolute;left:80px;bottom:56px;color:#7d8794;font-size:14px}
   </style></head><body>
     <div class="copy"><div class="eyebrow">WordX v2 · Lexical Arena</div><h1>WORD<span>X</span></h1>
