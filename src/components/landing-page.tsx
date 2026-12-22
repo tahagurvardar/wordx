@@ -72,10 +72,10 @@ export function LandingPage({ locale, dictionary }: LandingPageProps) {
         </div>
       </section>
 
-      <section className="shell hub-practice" aria-label={copy.practice.heading}>
+      <div className="shell hub-practice">
         <p className="section-number">02 / 02</p>
         <PracticePanel locale={locale} copy={copy} compact />
-      </section>
+      </div>
     </main>
   );
 }

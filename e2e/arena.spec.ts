@@ -11,6 +11,7 @@ test("keyboard-only player reaches Classic gameplay from the hub in one action",
   // Windows build), so link-only keyboard flow is asserted in Chromium and Firefox.
   test.skip(browserName === "webkit", "WebKit does not tab to links by default");
   await page.goto("/en");
+  await expect(page.getByRole("region", { name: "Your practice on this device" })).toHaveCount(1);
   const cta = page.getByRole("link", { name: "Play Classic now" });
   for (let i = 0; i < 20 && !(await cta.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
   await expect(cta).toBeFocused();
@@ -48,6 +49,7 @@ test("settings persist the theme and the hub shows honest guest state", async ({
   await expect(page.getByText("Saved on this device.")).toBeVisible();
   await page.goto("/tr");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByRole("region", { name: "Bu cihazdaki alıştırman" })).toHaveCount(1);
   await expect(page.getByText(/Bu cihazda henüz alıştırma oyunu yok/)).toBeVisible();
   await expect(page.locator(".daily-status")).not.toHaveAttribute("data-state", "checking");
   await expect(page.getByText(/00:00 UTC/)).toBeVisible();
