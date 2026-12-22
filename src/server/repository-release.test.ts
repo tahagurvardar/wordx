@@ -10,7 +10,7 @@ describe("release repository metadata", () => {
       scripts?: Record<string, string>;
     };
     const lockfile = JSON.parse(readFileSync(path.resolve("package-lock.json"), "utf8")) as { version: string; packages?: Record<string, { version?: string }> };
-    expect(packageJson.version).toBe("1.0.0");
+    expect(packageJson.version).toBe("2.0.0");
     expect(lockfile.version).toBe(packageJson.version);
     expect(lockfile.packages?.[""]?.version).toBe(packageJson.version);
     expect(packageJson.engines?.node).toBe("22.x");
