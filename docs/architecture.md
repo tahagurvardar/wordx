@@ -1,5 +1,71 @@
 # Architecture
 
+## v2 overview (Lexical Arena)
+
+v2 keeps a single Next.js application and one PostgreSQL database. Its main changes are: signed-in Classic and Quick Rush run on server-owned, revisioned play sessions; official Daily attempts are bound to one owner and UTC date; WordX quotas use dedicated atomic storage; and the interface is the Lexical Arena design system ([design/lexical-arena.md](design/lexical-arena.md)).
+
+```mermaid
+flowchart LR
+  subgraph Browser["Browser (untrusted)"]
+    UI["Lexical Arena UI<br/>React client components"]
+    Guest["Guest engines<br/>pure Classic / Rush reducers"]
+    Local[("localStorage / sessionStorage<br/>practice history · snapshots · prefs")]
+    UI --> Guest --> Local
+  end
+  subgraph Server["Next.js server (trusted)"]
+    Pages["Server components<br/>/[locale]/*"]
+    PlayAPI["/api/play<br/>verified Classic & Rush"]
+    DailyAPI["/api/daily<br/>official & practice"]
+    Account["/api/account/* · /api/auth/*<br/>Better Auth"]
+    Cron["/api/cron/*<br/>bearer, dry-run default"]
+    Quota["DatabaseRateLimiter<br/>atomic upsert, fail-closed"]
+    Domain["src/domain<br/>scoring · selection · normalization"]
+  end
+  subgraph DB["PostgreSQL"]
+    Sessions[("PlaySession<br/>seed · revision · deadline")]
+    Results[("Results · Ledger · Achievements<br/>verified flag")]
+    Buckets[("QuotaBucket")]
+    Auth[("User · Session · RateLimit")]
+  end
+  UI -- "guest Daily (HMAC cookie)" --> DailyAPI
+  UI -- "signed-in actions + revision" --> PlayAPI
+  UI --> Account
+  PlayAPI --> Quota --> Buckets
+  DailyAPI --> Quota
+  PlayAPI --> Domain
+  DailyAPI --> Domain
+  PlayAPI --> Sessions --> Results
+  DailyAPI --> Sessions
+  Account --> Auth
+  Cron --> Results
+  Cron --> Buckets
+```
+
+Trust boundaries:
+
+- **Guest play** is practice. Its results stay in the browser, are labelled unverified, and never earn XP.
+- **Signed-in play** sends actions, never outcomes. The server owns the seed, the deadline, answer checking, scoring and finalization.
+- **Daily guest state** is an HMAC-signed cookie with no answers. Official signed-in Daily attempts are unique per user, language and UTC date.
+- **Accounts** are disabled in the public guest demo (`WORDX_PUBLIC_ACCOUNTS_ENABLED=false`).
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant P as /api/play
+  participant Q as QuotaBucket
+  participant S as PlaySession (row)
+  C->>P: START {mode, locale}
+  P->>Q: consume(hash(user), 180/min)
+  P->>S: create (server seed, rules/content version, deadline, revision 0)
+  P-->>C: view (clue, mask, deadline) — no answer
+  C->>P: SUBMIT_GUESS {id, revision, guess}
+  P->>S: compare-and-set on revision (stale or other owner → 409)
+  P-->>C: view (revision + 1, feedback)
+  C->>P: RESUME after deadline
+  P->>S: derive time-outs from server clock, finalize once
+  P-->>C: completed view → verified result + XP ledger (exactly once)
+```
+
 ## Phase 4C operational boundaries
 
 Better Auth remains authoritative for verification/reset tokens and session revocation. Domain code depends on `TransactionalEmailService`, with pinned Resend, development capture, and in-memory test adapters. Provider callbacks use the Next.js serverless completion boundary and never log tokens. Signed Resend webhooks store only bounded delivery metadata with provider-event idempotency.
