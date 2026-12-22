@@ -59,6 +59,7 @@ beforeEach(async () => {
   await prisma.user.deleteMany();
   await prisma.verification.deleteMany();
   await prisma.rateLimit.deleteMany();
+  await prisma.quotaBucket.deleteMany();
 });
 
 afterAll(async () => { await prisma.$disconnect(); });

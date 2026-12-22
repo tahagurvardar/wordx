@@ -6,7 +6,8 @@ This is an initial product/operations policy, not a claim of legal compliance.
 | --- | --- |
 | Completed game results, progression ledger, achievements | Retain until account deletion; no time-based deletion decision in Phase 4C. |
 | Authentication sessions and verification records | Expired records eligible after a 7-day operational grace period. |
-| Rate-limit rows | Entries whose `lastRequest` epoch-millisecond timestamp is strictly older than 24 hours. This exceeds every configured WordX limit window and preserves the cutoff boundary and active buckets. |
+| Better Auth rate-limit rows | Entries whose `lastRequest` epoch-millisecond timestamp is strictly older than 24 hours. This exceeds every configured WordX limit window and preserves the cutoff boundary and active buckets. |
+| WordX quota buckets | Entries whose fixed window (`QuotaBucket.windowEndsAt`, epoch milliseconds) has already closed. A closed window carries no state the next request needs. |
 | Email delivery events | Minimal signed-provider metadata for 30 days. No body, token, or recipient address. |
 | Structured application logs | Target 30 days once a provider exists; always redacted. |
 | Local guest data | Browser-controlled until the player clears it. |
@@ -14,6 +15,8 @@ This is an initial product/operations policy, not a claim of legal compliance.
 | Deleted accounts | Cascade user-owned/auth records; retain only records required by a separately approved policy. |
 
 WordX treats `RateLimit.lastRequest` as an epoch-millisecond timestamp. The maintenance sweep rechecks the cutoff when it deletes each batch so a refreshed bucket remains active.
+
+Better Auth updates `RateLimit.lastRequest` on every request (a sliding marker), while WordX API quotas use fixed windows. WordX quotas therefore live in the separate `QuotaBucket` table so auth pruning can never erase a longer WordX window such as the hourly export budget. Each decision is one atomic `INSERT ... ON CONFLICT DO UPDATE`, so concurrent requests admit exactly the configured limit; a storage error denies the request and logs only the error category.
 
 ## Maintenance and reconciliation
 

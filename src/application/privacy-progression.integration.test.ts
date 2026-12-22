@@ -16,7 +16,7 @@ async function quick(userId: string, key: string) {
   return prisma.quickRushGameResult.create({ data: { ...base, userId, idempotencyKey: key, completionReason: "timer_expired", correctCount: 3, skippedCount: 0, timedOutCount: 1, incorrectCount: 0, fastestCorrectMs: 500, averageCorrectMs: 700, bestStreak: 3 } });
 }
 
-beforeEach(async () => { await prisma.user.deleteMany(); await prisma.verification.deleteMany(); await prisma.rateLimit.deleteMany(); });
+beforeEach(async () => { await prisma.user.deleteMany(); await prisma.verification.deleteMany(); await prisma.rateLimit.deleteMany(); await prisma.quotaBucket.deleteMany(); });
 afterAll(async () => { await prisma.$disconnect(); });
 
 describe("privacy and private progression on PostgreSQL", () => {

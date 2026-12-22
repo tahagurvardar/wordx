@@ -19,6 +19,7 @@ beforeEach(async () => {
   await prisma.session.deleteMany();
   await prisma.verification.deleteMany();
   await prisma.rateLimit.deleteMany();
+  await prisma.quotaBucket.deleteMany();
   await prisma.user.deleteMany();
   vi.stubEnv("CRON_SECRET", cronSecret);
   resetServerEnvironmentForTests();
@@ -56,7 +57,7 @@ describe("Phase 4C operational PostgreSQL boundaries", () => {
       expect(response.headers.get("cache-control")).toContain("no-store");
       expect(await response.json()).toEqual({
         status: "ok", dryRun: true, hasMore: batchSize === 1,
-        eligible: { sessions: 0, verifications: 0, emailDeliveryEvents: 0, rateLimits: batchSize },
+        eligible: { sessions: 0, verifications: 0, emailDeliveryEvents: 0, rateLimits: batchSize, quotaBuckets: 0 },
       });
       expect(await prisma.rateLimit.count()).toBe(2);
     }
@@ -151,6 +152,49 @@ describe("Phase 4C operational PostgreSQL boundaries", () => {
   it("rolls back a failed operational transaction", async () => {
     await expect(prisma.$transaction(async (tx) => { await tx.emailDeliveryEvent.create({ data: { providerEventId: "rollback-event", providerMessageId: "message", eventType: "email.sent", occurredAt: new Date() } }); throw new Error("synthetic rollback"); })).rejects.toThrow("synthetic rollback");
     expect(await prisma.emailDeliveryEvent.count({ where: { providerEventId: "rollback-event" } })).toBe(0);
+  });
+
+  it("admits exactly the remaining quota across concurrent workers and window rollover", async () => {
+    const key = "wordx:test:concurrent";
+    let now = 10_000;
+    const consume = () => new DatabaseRateLimiter(prisma, () => now).consume(key, 8, 60);
+    const burst = async (remaining: number, retry: number) => {
+      const decisions = await Promise.all(Array.from({ length: 16 }, consume));
+      expect(decisions.filter(result => result.allowed)).toHaveLength(remaining);
+      for (const decision of decisions) expect(decision.retryAfterSeconds).toBe(retry);
+    };
+    expect((await consume()).allowed).toBe(true);
+    now += 12_345;
+    await burst(7, 48);
+    now = 69_999;
+    expect(await consume()).toEqual({ allowed: false, retryAfterSeconds: 1 });
+    now++;
+    await burst(8, 60);
+    expect((await new DatabaseRateLimiter(prisma, () => now).consume(key + "-other", 8, 60)).allowed).toBe(true);
+  });
+
+  it("keeps the export budget when auth storage prunes shorter windows", async () => {
+    let now = 10_000;
+    const limiter = new DatabaseRateLimiter(prisma, () => now);
+    const consume = () => limiter.consume("wordx:account-export:synthetic", 5, 3_600);
+    for (let i = 0; i < 5; i++) expect((await consume()).allowed).toBe(true);
+    now += 1_800_000;
+    await prisma.rateLimit.deleteMany({ where: { lastRequest: { lt: BigInt(now - 300_000) } } });
+    expect(await consume()).toEqual({ allowed: false, retryAfterSeconds: 1_800 });
+  });
+
+  it("prunes only closed quota windows and re-checks a window reopened after selection", async () => {
+    const now = new Date("2026-07-22T12:00:00Z");
+    await prisma.quotaBucket.createMany({ data: [
+      { key: "closed", count: 3, windowEndsAt: BigInt(now.getTime() - 1) },
+      { key: "open", count: 3, windowEndsAt: BigInt(now.getTime() + 1) },
+      { key: "reopened", count: 1, windowEndsAt: BigInt(now.getTime() + 60_000) },
+    ] });
+    vi.spyOn(prisma.quotaBucket, "findMany").mockResolvedValueOnce([{ key: "closed" }, { key: "reopened" }] as never);
+    const result = await new MaintenanceService(prisma).cleanup({ dryRun: false, batchSize: 10, now });
+    expect(result.eligible.quotaBuckets).toBe(2);
+    expect((await prisma.quotaBucket.findMany({ orderBy: { key: "asc" }, select: { key: true } })).map(({ key }) => key))
+      .toEqual(["open", "reopened"]);
   });
 
   it("shares deterministic sensitive-operation rate limits through PostgreSQL", async () => {

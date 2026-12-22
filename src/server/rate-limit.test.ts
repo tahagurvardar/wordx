@@ -1,5 +1,9 @@
-import { describe, expect, it } from "vitest";
-import { InMemoryRateLimiter } from "./rate-limit";
+import type { PrismaClient } from "@prisma/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DatabaseRateLimiter, InMemoryRateLimiter } from "./rate-limit";
+import { logger } from "./operations/logger";
+
+afterEach(() => vi.restoreAllMocks());
 
 describe("in-memory rate limiter", () => {
   it("is deterministic and resets after the bounded window", async () => {
@@ -9,5 +13,22 @@ describe("in-memory rate limiter", () => {
     expect((await limiter.consume("reset:test", 1, 10)).allowed).toBe(false);
     now += 10_001;
     expect((await limiter.consume("reset:test", 1, 10)).allowed).toBe(true);
+  });
+});
+
+describe("database rate limiter", () => {
+  it("fails closed and logs no key or driver detail when storage errors", async () => {
+    const log = vi.spyOn(logger, "error").mockImplementation(() => {});
+    const prisma = { $queryRaw: vi.fn().mockRejectedValue(new Error("connection refused at 10.0.0.5 key=wordx:secret")) };
+    const decision = await new DatabaseRateLimiter(prisma as unknown as PrismaClient).consume("wordx:play:abc", 5, 60);
+    expect(decision).toEqual({ allowed: false, retryAfterSeconds: 60 });
+    expect(log).toHaveBeenCalledWith({ event: "quota_unavailable", errorCategory: "DATABASE_UNAVAILABLE", retryable: true });
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/abc|10\.0\.0\.5|secret/);
+  });
+
+  it("denies when the storage reply is empty instead of admitting by default", async () => {
+    vi.spyOn(logger, "error").mockImplementation(() => {});
+    const prisma = { $queryRaw: vi.fn().mockResolvedValue([]) };
+    expect((await new DatabaseRateLimiter(prisma as unknown as PrismaClient).consume("k", 5, 30)).allowed).toBe(false);
   });
 });

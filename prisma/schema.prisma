@@ -158,6 +158,15 @@ model RateLimit {
   @@index([lastRequest])
 }
 
+// WordX fixed-window quotas. Kept apart from Better Auth's sliding RateLimit rows.
+model QuotaBucket {
+  key          String @id
+  count        Int
+  windowEndsAt BigInt
+
+  @@index([windowEndsAt])
+}
+
 model EmailDeliveryEvent {
   id                       String   @id @default(cuid())
   providerEventId          String   @unique

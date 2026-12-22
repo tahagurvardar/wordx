@@ -26,6 +26,7 @@ Searches covered committed credential patterns, unrestricted redirects, public u
 5. Several persistence paths used ad-hoc `console.error`. They now use categorized structured logging with recursive redaction.
 6. Stale custom `RateLimit` rows had no deterministic lifecycle. A documented, indexed, dry-run-capable 24-hour bounded cleanup now preserves every configured active window and the exact cutoff boundary.
 7. Release/database scripts assumed npm was installed beside Node, preventing safe portable Node 22 validation. Child npm/npx resolution now follows the invoking npm executable.
+8. WordX quotas shared Better Auth's `RateLimit` table and used a serializable read-then-write transaction. Under contention, serialization failures denied requests that were within quota, and pruning tuned for short auth windows could reset the hourly export budget. Quotas now use the separate `QuotaBucket` table with one atomic upsert per decision (PostgreSQL concurrency tests admit exactly the remaining quota). The Daily route charges the caller's quota before reading or parsing the body.
 
 ## Confirmed controls
 

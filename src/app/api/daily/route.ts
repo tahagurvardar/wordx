@@ -26,11 +26,16 @@ function reply(data: unknown, status = 200) {
 
 async function handle(request: NextRequest) {
   try {
+    // Charge the caller's quota before the body is read or parsed.
+    const userId = (await getServerSession(request.headers))?.user.id;
+    const quota = userId
+      ? await new DatabaseRateLimiter(getPrisma()).consume(sensitiveRateLimitKey("daily", userId), 120, 60)
+      : await guestQuota.consume("guest-daily", 600, 60);
+    if (!quota.allowed) return reply({ error: "RATE_LIMITED" }, 429);
     const command = request.method === "POST" ? dailyCommand.parse(await boundedJson(request)) : undefined;
     const locale = command?.locale ?? request.nextUrl.searchParams.get("locale");
     if (locale !== "tr" && locale !== "en") return reply({ error: "INVALID_LOCALE" }, 400);
     const env = getServerEnvironment();
-    const userId = (await getServerSession(request.headers))?.user.id;
     const now = new Date();
     const name = "wordx_daily_" + locale;
     const token = request.cookies.get(name)?.value;
@@ -38,8 +43,6 @@ async function handle(request: NextRequest) {
     const session = cookie?.date === utcDateKey(now) && cookie.locale === locale ? cookie : null;
     if (userId) {
       const db = getPrisma();
-      const quota = await new DatabaseRateLimiter(db).consume(sensitiveRateLimitKey("daily", userId), 120, 60);
-      if (!quota.allowed) return reply({ error: "RATE_LIMITED" }, 429);
       const practice = command?.operation === "start" ? command.mode === "practice"
         : command && !command.attempt && session?.mode === "practice";
       if (!practice) {
@@ -48,7 +51,6 @@ async function handle(request: NextRequest) {
         return reply({ ...result, progress, persistence: "saved" });
       }
     }
-    if (!userId && !(await guestQuota.consume("guest-daily", 600, 60)).allowed) return reply({ error: "RATE_LIMITED" }, 429);
     if (command && command.operation !== "start" && (command.attempt || command.revision !== undefined)) {
       return reply({ error: "SESSION_EXPIRED" }, 409);
     }

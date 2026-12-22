@@ -17,14 +17,17 @@ export class MaintenanceService {
     const expired = { expiresAt: { lt: authCutoff } };
     const oldEvent = { receivedAt: { lt: emailCutoff } };
     const inactive = { lastRequest: { lt: rateLimitCutoff } };
+    // A quota bucket is only needed until its fixed window closes.
+    const closedQuota = { windowEndsAt: { lt: BigInt(now.getTime()) } };
     const page = { orderBy: { id: "asc" }, take: batchSize + 1, select: { id: true } } as const;
-    const [sessions, verifications, emailEvents, rateLimits] = await Promise.all([
+    const [sessions, verifications, emailEvents, rateLimits, quotaBuckets] = await Promise.all([
       this.prisma.session.findMany({ ...page, where: expired }),
       this.prisma.verification.findMany({ ...page, where: expired }),
       this.prisma.emailDeliveryEvent.findMany({ ...page, where: oldEvent }),
       this.prisma.rateLimit.findMany({ ...page, where: inactive }),
+      this.prisma.quotaBucket.findMany({ orderBy: { key: "asc" }, take: batchSize + 1, select: { key: true }, where: closedQuota }),
     ]);
-    const batches = [sessions, verifications, emailEvents, rateLimits];
+    const batches = [sessions, verifications, emailEvents, rateLimits, quotaBuckets];
     const hasMore = batches.some(rows => rows.length > batchSize);
     for (const rows of batches) if (rows.length > batchSize) rows.pop();
 
@@ -35,10 +38,14 @@ export class MaintenanceService {
       this.prisma.verification.deleteMany({ where: { ...expired, id: ids(verifications) } }),
       this.prisma.emailDeliveryEvent.deleteMany({ where: { ...oldEvent, id: ids(emailEvents) } }),
       this.prisma.rateLimit.deleteMany({ where: { ...inactive, id: ids(rateLimits) } }),
+      this.prisma.quotaBucket.deleteMany({ where: { ...closedQuota, key: { in: quotaBuckets.map(row => row.key) } } }),
     ]);
     return {
       dryRun,
-      eligible: { sessions: sessions.length, verifications: verifications.length, emailDeliveryEvents: emailEvents.length, rateLimits: rateLimits.length },
+      eligible: {
+        sessions: sessions.length, verifications: verifications.length, emailDeliveryEvents: emailEvents.length,
+        rateLimits: rateLimits.length, quotaBuckets: quotaBuckets.length,
+      },
       hasMore,
     };
   }
